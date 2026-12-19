@@ -29,7 +29,6 @@ export interface UiStrings {
   breadcrumb: string;
   lineLabel: (num: number, name: string) => string;
   stationLabel: (line: string, station: string, i: number, n: number) => string;
-  terminalLabel: (line: string, terminal: string) => string;
   map: string;
   mapHelp: string;
   zoomIn: string;
@@ -81,7 +80,6 @@ export const UI: Record<Lang, UiStrings> = {
     breadcrumb: 'Ruta',
     lineLabel: (num, name) => `Línea ${num}: ${name}`,
     stationLabel: (line, station, i, n) => `${station}, estación ${i} de ${n} de ${line}`,
-    terminalLabel: (line, terminal) => `${terminal}, fin de la línea ${line}`,
     map: 'Mapa de la red',
     mapHelp: 'Arrastra para mover el mapa. Con el mapa enfocado: flechas para mover, más y menos para acercar, cero para encuadrar.',
     zoomIn: 'Acercar',
@@ -131,7 +129,6 @@ export const UI: Record<Lang, UiStrings> = {
     breadcrumb: 'Breadcrumb',
     lineLabel: (num, name) => `Line ${num}: ${name}`,
     stationLabel: (line, station, i, n) => `${station}, station ${i} of ${n} on ${line}`,
-    terminalLabel: (line, terminal) => `${terminal}, end of the ${line} line`,
     map: 'Network map',
     mapHelp: 'Drag to move the map. With the map focused: arrow keys to move, plus and minus to zoom, zero to fit.',
     zoomIn: 'Zoom in',

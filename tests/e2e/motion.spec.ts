@@ -1,0 +1,85 @@
+import { expect, test, type Page } from '@playwright/test';
+import { mapReady, mapScale, seedStorage } from './helpers';
+
+const carTransform = (page: Page) => page.locator('.train[data-line="L3"] .car').first().getAttribute('transform');
+
+test('los trenes avanzan y la pausa se recuerda entre visitas', async ({ page }) => {
+  await seedStorage(page, { trains: 'running' });
+  await page.goto('/es/');
+  const map = await mapReady(page);
+  await expect(map).toHaveAttribute('data-trains', 'running');
+  const t0 = await carTransform(page);
+  await expect.poll(() => carTransform(page)).not.toBe(t0);
+
+  const toggle = page.locator('[data-trains-toggle]');
+  await expect(toggle).toHaveAccessibleName('Pausar trenes');
+  await toggle.click();
+  await expect(map).toHaveAttribute('data-trains', 'paused');
+  await expect(toggle).toHaveAccessibleName('Reanudar trenes');
+  const paused = await carTransform(page);
+  await page.waitForTimeout(400);
+  expect(await carTransform(page)).toBe(paused);
+
+  await page.reload();
+  await expect(await mapReady(page)).toHaveAttribute('data-trains', 'paused');
+  await expect(page.locator('[data-trains-toggle]')).toHaveAccessibleName('Reanudar trenes');
+
+  await page.locator('[data-trains-toggle]').click();
+  await expect(page.locator('[data-map]')).toHaveAttribute('data-trains', 'running');
+});
+
+test('los trenes no interceptan clics y están ocultos a lectores de pantalla', async ({ page }) => {
+  await seedStorage(page);
+  await page.goto('/es/');
+  await mapReady(page);
+  const trains = page.locator('[data-trains-layer]');
+  await expect(trains).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('.train').first()).toHaveCSS('pointer-events', 'none');
+  await expect(page.locator('.train')).toHaveCount(12);
+});
+
+test.describe('movimiento reducido', () => {
+  test.use({ reducedMotion: 'reduce' });
+
+  test('detiene los trenes salvo que la persona los reanude', async ({ page }) => {
+    await seedStorage(page);
+    await page.goto('/es/');
+    const map = await mapReady(page);
+    await expect(map).toHaveAttribute('data-trains', 'paused');
+    const t0 = await carTransform(page);
+    await page.waitForTimeout(400);
+    expect(await carTransform(page)).toBe(t0);
+    await page.locator('[data-trains-toggle]').click();
+    await expect(map).toHaveAttribute('data-trains', 'running');
+  });
+
+  test('la cámara salta sin animación al navegar', async ({ page }) => {
+    await seedStorage(page);
+    await page.goto('/es/');
+    await mapReady(page);
+    const animated: boolean[] = [];
+    await page.exposeFunction('__reportAnimating', (v: boolean) => animated.push(v));
+    await page.evaluate(() => {
+      const map = document.querySelector('[data-map]')!;
+      new MutationObserver(() => (window as unknown as { __reportAnimating: (v: boolean) => void }).__reportAnimating(map.hasAttribute('data-animating'))).observe(map, {
+        attributes: true,
+        attributeFilter: ['data-animating'],
+      });
+    });
+    await page.locator('.legend').getByRole('link', { name: /Blog/ }).click();
+    await expect(page).toHaveURL('/es/blog/');
+    const scale = await mapScale(page);
+    await page.waitForTimeout(300);
+    expect(await mapScale(page)).toBe(scale);
+    expect(animated).not.toContain(true);
+  });
+});
+
+test('sin movimiento reducido la cámara se anima al navegar', async ({ page }) => {
+  await seedStorage(page);
+  await page.goto('/es/');
+  await mapReady(page);
+  await page.locator('.legend').getByRole('link', { name: /Blog/ }).click();
+  await expect(page.locator('[data-map]')).toHaveAttribute('data-animating', 'true');
+  await mapReady(page);
+});

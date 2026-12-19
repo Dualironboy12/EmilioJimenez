@@ -138,7 +138,9 @@ const t = UI[lang];
   .crumbs a {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     min-height: var(--target);
+    min-width: var(--target);
     color: var(--muted);
     text-underline-offset: 3px;
   }
@@ -259,8 +261,12 @@ const t = UI[lang];
       white-space: nowrap;
     }
 
+    .lang {
+      padding: 0;
+    }
+
     .lang-opt {
-      height: 38px;
+      height: var(--target);
     }
   }
 </style>

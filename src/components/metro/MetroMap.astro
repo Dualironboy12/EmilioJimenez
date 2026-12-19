@@ -60,7 +60,7 @@ const hereW = textWidth(t.here, 11.5) + 22;
 
 const dimRules = lines
   .map((l) => `.map[data-focus-line='${l.id}'] :is(.track,.train,.line-group,.central-arc):not([data-line='${l.id}']){opacity:.26}` +
-    `.map[data-zoom='far'][data-focus-line='${l.id}'] .stn[data-line='${l.id}'] .lbl{display:inline}`)
+    `.map[data-zoom='far'][data-focus-line='${l.id}'] .stn[data-line='${l.id}'] .lbl{opacity:1;pointer-events:auto}`)
   .join('');
 ---
 
@@ -94,7 +94,7 @@ const dimRules = lines
         {lines.map((l) => <path class="track" data-line={l.id} d={pathD(l.path)} style={`--c:var(--${l.id}-stroke)`} />)}
       </g>
 
-      <g class="trains" aria-hidden="true" data-trains>
+      <g class="trains" aria-hidden="true" data-trains-layer>
         {
           lines.flatMap((l) =>
             TRAIN_PHASES.map((phase) => (
@@ -129,8 +129,9 @@ const dimRules = lines
                     data-station={s.id}
                   >
                     <g transform={`translate(${s.x} ${s.y})`}>
+                      <g class="hitg"><circle class="hit" r="20" /></g>
                       <g class="fx">
-                        <circle class="hit" r="14" />
+                        
                         <circle class="halo" r="15" />
                         <circle class="focus-ring" r="12" />
                         <circle class="dot" r="6" />
@@ -145,10 +146,11 @@ const dimRules = lines
               {(() => {
                 const pos = terminalLabel(l.term.side, l.name[lang], l.terminal[lang]);
                 return (
-                  <a class="term" href={lineUrl(lang, l.id)} aria-label={t.terminalLabel(l.name[lang], l.terminal[lang])} data-line={l.id}>
+                  <a class="term" href={lineUrl(lang, l.id)} data-line={l.id}>
                     <g transform={`translate(${l.term.x} ${l.term.y})`}>
+                      <g class="hitg"><circle class="hit" r="22" /></g>
                       <g class="fx">
-                        <circle class="hit" r="16" />
+                        
                         <circle class="focus-ring" r="14" />
                         <circle class="term-outer" r="8.5" />
                         <circle class="term-inner" r="4" />
@@ -169,10 +171,11 @@ const dimRules = lines
           ))
         }
 
-        <a class="central" href={homeUrl(lang)} aria-label={`${t.central}, ${t.centralSub}`}>
+        <a class="central" href={homeUrl(lang)}>
           <g transform={`translate(${central.x} ${central.y})`}>
+            <g class="hitg"><circle class="hit" r="24" /></g>
             <g class="fx">
-              <circle class="hit" r="20" />
+              
               <circle class="focus-ring" r="20" />
               {
                 lines.map((l, i) => {
@@ -312,7 +315,8 @@ const dimRules = lines
     transform: scale(var(--g));
   }
 
-  .lbl {
+  .lbl,
+  .hitg {
     transform: scale(var(--k));
   }
 
@@ -443,6 +447,10 @@ const dimRules = lines
     fill: var(--muted);
   }
 
+  .here {
+    pointer-events: none;
+  }
+
   .here rect {
     fill: var(--accent);
   }
@@ -473,7 +481,9 @@ const dimRules = lines
   .map[data-zoom='far'] .term-name,
   .map[data-zoom='far'] .term-sub,
   .map[data-zoom='far'] .central .lbl {
-    display: none;
+    /* Ocultos solo a la vista: siguen dando nombre accesible a la terminal y a la Central. */
+    opacity: 0;
+    pointer-events: none;
   }
 
   .map-controls {

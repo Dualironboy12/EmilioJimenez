@@ -32,6 +32,14 @@ interface Controller {
 
 const controllers = new WeakMap<HTMLElement, Controller>();
 
+function capture(el: HTMLElement, pointerId: number) {
+  try {
+    if (!el.hasPointerCapture(pointerId)) el.setPointerCapture(pointerId);
+  } catch {
+    // El puntero ya no está activo (por ejemplo, se soltó entre eventos); el arrastre sigue sin captura.
+  }
+}
+
 function readFocus(): Focus | null {
   const stage = document.querySelector<HTMLElement>('[data-stage]');
   if (!stage) return null;
@@ -225,7 +233,7 @@ function createController(map: HTMLElement): Controller {
     } else if (pointers.size === 2) {
       dragging = true;
       pinchDistance = pinchState().distance;
-      for (const id of pointers.keys()) if (!viewport.hasPointerCapture(id)) viewport.setPointerCapture(id);
+      for (const id of pointers.keys()) capture(viewport, id);
       map.classList.add('is-dragging');
       userMoved();
     }
@@ -248,7 +256,7 @@ function createController(map: HTMLElement): Controller {
     pointers.set(e.pointerId, p);
     if (!dragging && start && exceedsThreshold(p.x - start.x, p.y - start.y)) {
       dragging = true;
-      viewport.setPointerCapture(e.pointerId);
+      capture(viewport, e.pointerId);
       map.classList.add('is-dragging');
       userMoved();
     }
