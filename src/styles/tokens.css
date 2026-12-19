@@ -1,0 +1,110 @@
+/* Tokens del diseño aprobado en Penpot (página 02 · Fundamentos). */
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f1ea;
+  --grid: #e6e1d6;
+  --ink: #1e2430;
+  --muted: #596170;
+  --panel: #ffffff;
+  --border: #d9d3c5;
+  --soft: #eeeae1;
+  --accent: #1e2430;
+  --on-accent: #ffffff;
+  --station: #ffffff;
+  --shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+  --focus: #1e66c8;
+
+  --L1: #c62d24;
+  --L2: #1e66c8;
+  --L3: #1e7f3f;
+  --L4: #e5a50a;
+  --L5: #8a3fb0;
+  --L6: #0e7c7b;
+
+  /* Trazo de vía y anillos: L4 se oscurece para llegar a 3:1 sobre el fondo. */
+  --L1-stroke: var(--L1);
+  --L2-stroke: var(--L2);
+  --L3-stroke: var(--L3);
+  --L4-stroke: #b07a00;
+  --L5-stroke: var(--L5);
+  --L6-stroke: var(--L6);
+
+  --L1-chip-text: #ffffff;
+  --L2-chip-text: #ffffff;
+  --L3-chip-text: #ffffff;
+  --L4-chip-text: #1e2430;
+  --L5-chip-text: #ffffff;
+  --L6-chip-text: #ffffff;
+
+  /* Trenes · opción A: tono claro de la línea con borde oscuro. */
+  --L1-train: #efc4c2;
+  --L1-train-border: #771b16;
+  --L2-train: #c0d4f0;
+  --L2-train-border: #123d78;
+  --L3-train: #c0dbc9;
+  --L3-train-border: #124c26;
+  --L4-train: #f8e6ba;
+  --L4-train-border: #896306;
+  --L5-train: #dec9e9;
+  --L5-train-border: #53266a;
+  --L6-train: #bcdada;
+  --L6-train-border: #084a4a;
+
+  --font: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --topbar-h: 64px;
+  --target: 44px;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #12161d;
+  --grid: #1c232d;
+  --ink: #e8eaed;
+  --muted: #a3abb7;
+  --panel: #1a2029;
+  --border: #2e3642;
+  --soft: #232a35;
+  --accent: #e8eaed;
+  --on-accent: #12161d;
+  --station: #12161d;
+  --shadow: 0 6px 18px rgb(0 0 0 / 0.45);
+  --focus: #5b9bf0;
+
+  --L1: #f0665c;
+  --L2: #5b9bf0;
+  --L3: #45be6e;
+  --L4: #f2b82e;
+  --L5: #b67fdb;
+  --L6: #2ec4c0;
+
+  --L4-stroke: var(--L4);
+
+  --L1-chip-text: #12161d;
+  --L2-chip-text: #12161d;
+  --L3-chip-text: #12161d;
+  --L4-chip-text: #12161d;
+  --L5-chip-text: #12161d;
+  --L6-chip-text: #12161d;
+
+  --L1-train: #f9c2be;
+  --L1-train-border: #843833;
+  --L2-train: #bdd7f9;
+  --L2-train-border: #325584;
+  --L3-train: #b5e5c5;
+  --L3-train-border: #26693d;
+  --L4-train: #fae3ab;
+  --L4-train-border: #856519;
+  --L5-train: #e2ccf1;
+  --L5-train-border: #644678;
+  --L6-train: #abe7e6;
+  --L6-train-border: #196c6a;
+}
+
+@media (max-width: 760px) {
+  :root {
+    --topbar-h: 56px;
+  }
+}
