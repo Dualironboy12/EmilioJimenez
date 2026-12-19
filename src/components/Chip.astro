@@ -1,0 +1,9 @@
+---
+interface Props {
+  lineId: string;
+  class?: string;
+}
+const { lineId, class: className } = Astro.props;
+---
+
+<span class:list={['chip', className]} style={`--chip-bg: var(--${lineId}); --chip-fg: var(--${lineId}-chip-text)`}>{lineId}</span>

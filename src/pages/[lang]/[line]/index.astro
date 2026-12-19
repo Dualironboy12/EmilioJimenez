@@ -1,0 +1,37 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { render } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import LineIndex from '../../../components/metro/LineIndex.astro';
+import MapStage from '../../../components/metro/MapStage.astro';
+import { NETWORK, getLine } from '../../../data/metro';
+import { LANGS, type Lang } from '../../../i18n/langs';
+import { UI } from '../../../i18n/ui';
+import { alternatesFor, crumbsFor, lineContent, loadSite } from '../../../lib/site';
+
+export const getStaticPaths = (() =>
+  LANGS.flatMap((lang) => NETWORK.lines.map((l) => ({ params: { lang, line: l.slug[lang] }, props: { lineId: l.id } })))) satisfies GetStaticPaths;
+
+const lang = Astro.params.lang as Lang;
+const { lineId } = Astro.props;
+const t = UI[lang];
+const site = await loadSite();
+const line = getLine(lineId);
+const route = { type: 'line', lineId } as const;
+const { Content } = await render(lineContent(site, lineId, lang));
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${line.name[lang]} · ${t.brand}`}
+  description={line.desc[lang]}
+  crumbs={crumbsFor(route, lang)}
+  alternates={alternatesFor(site, route)}
+  page="line"
+>
+  <MapStage lang={lang} focusLine={lineId}>
+    <LineIndex lang={lang} line={line} headingLevel={1}>
+      <Content />
+    </LineIndex>
+  </MapStage>
+</BaseLayout>

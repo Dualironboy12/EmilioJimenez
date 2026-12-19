@@ -1,0 +1,58 @@
+---
+import type { Lang } from '../../i18n/langs';
+import { UI } from '../../i18n/ui';
+
+interface Props {
+  lang: Lang;
+}
+
+const t = UI[Astro.props.lang];
+---
+
+<p class="map-hint js-only" data-map-hint hidden>
+  <span class="hint-desktop">{t.hintDesktop}</span>
+  <span class="hint-mobile">{t.hintMobile}</span>
+</p>
+
+<style>
+  .map-hint {
+    position: absolute;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 7px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .map-hint[hidden] {
+    display: none;
+  }
+
+  .hint-mobile {
+    display: none;
+  }
+
+  @media (max-width: 760px) {
+    .map-hint {
+      left: 12px;
+      bottom: 12px;
+      transform: none;
+    }
+
+    .hint-desktop {
+      display: none;
+    }
+
+    .hint-mobile {
+      display: inline;
+    }
+  }
+</style>

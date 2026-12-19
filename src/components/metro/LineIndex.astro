@@ -1,0 +1,190 @@
+---
+import type { Line } from '../../data/metro';
+import type { Lang } from '../../i18n/langs';
+import { UI } from '../../i18n/ui';
+import { homeUrl, stationUrl } from '../../lib/routes';
+import Chip from '../Chip.astro';
+
+interface Props {
+  lang: Lang;
+  line: Line;
+  current?: string | undefined;
+  /** En la página de línea el nombre es el título principal. */
+  headingLevel: 1 | 2;
+}
+
+const { lang, line, current, headingLevel } = Astro.props;
+const t = UI[lang];
+const Heading = headingLevel === 1 ? 'h1' : 'h2';
+---
+
+<aside class="panel index" data-inset="left" aria-labelledby={`index-${line.id}`} style={`--c: var(--${line.id}-stroke)`}>
+  <a class="back" href={homeUrl(lang)}><span aria-hidden="true">‹</span> {t.allLines}</a>
+  <div class="head">
+    <Chip lineId={line.id} />
+    <Heading id={`index-${line.id}`} class="name">{line.name[lang]}</Heading>
+  </div>
+  <p class="desc">{line.desc[lang]}</p>
+  <div class="intro"><slot /></div>
+  <p class="kicker stations-title" id={`stations-${line.id}`}>{t.stations}</p>
+  <ol class="rail" aria-labelledby={`stations-${line.id}`}>
+    {
+      line.stations.map((s) => (
+        <li class:list={['stop', { 'is-current': s.id === current }]}>
+          <a href={stationUrl(lang, s.id)} aria-current={s.id === current ? 'page' : undefined} data-index-station={s.id}>
+            <span class="node" aria-hidden="true" />
+            <span class="label">{s.name[lang]}</span>
+            {s.id === current ? <span class="here">{t.here}</span> : <span class="chev" aria-hidden="true">›</span>}
+          </a>
+        </li>
+      ))
+    }
+    <li class="stop terminal">
+      <span class="row">
+        <span class="node" aria-hidden="true"></span>
+        <span class="label">{line.terminal[lang]}</span>
+      </span>
+    </li>
+  </ol>
+</aside>
+
+<style>
+  .index {
+    padding: 14px 16px 16px;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--target);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .back:hover {
+    text-decoration: underline;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+
+  .name {
+    font-size: 22px;
+  }
+
+  .desc {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .intro {
+    margin-top: 10px;
+    font-size: 13.5px;
+    line-height: 1.55;
+  }
+
+  .intro:empty {
+    display: none;
+  }
+
+  .stations-title {
+    margin: 16px 0 4px;
+  }
+
+  .rail {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .stop a,
+  .stop .row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--target);
+    padding: 0 8px 0 4px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-size: 14px;
+  }
+
+  .stop a:hover {
+    background: var(--soft);
+  }
+
+  .stop a:active {
+    background: var(--border);
+  }
+
+  .stop .node {
+    position: relative;
+    width: 13px;
+    height: 13px;
+    margin-left: 4px;
+    border: 3px solid var(--c);
+    border-radius: 50%;
+    background: var(--station);
+    flex: none;
+  }
+
+  .stop:not(:last-child) .node::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 100%;
+    width: 4px;
+    height: 34px;
+    transform: translateX(-50%);
+    background: var(--c);
+  }
+
+  .stop .label {
+    flex: 1;
+  }
+
+  .is-current a {
+    background: color-mix(in srgb, var(--c) 14%, transparent);
+    font-weight: 700;
+  }
+
+  .is-current .node {
+    background: var(--c);
+  }
+
+  .terminal .label {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .terminal .node {
+    width: 15px;
+    height: 15px;
+    background: radial-gradient(var(--c) 35%, var(--station) 40%);
+  }
+
+  .chev {
+    color: var(--muted);
+    font-size: 18px;
+  }
+
+  .here {
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+</style>

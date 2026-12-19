@@ -1,0 +1,41 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../../../../layouts/BaseLayout.astro';
+import ReadingLayout from '../../../../../components/reading/ReadingLayout.astro';
+import { findStation } from '../../../../../data/metro';
+import { type Lang } from '../../../../../i18n/langs';
+import { UI } from '../../../../../i18n/ui';
+import { alternatesFor, crumbsFor, entriesFor, loadSite } from '../../../../../lib/site';
+
+export const getStaticPaths = (async () => {
+  const site = await loadSite();
+  return site.entries.map((e) => {
+    const { line, station } = findStation(e.data.stationId);
+    const lang = e.data.lang;
+    return {
+      params: { lang, line: line.slug[lang], station: station.slug[lang], entry: e.data.slug },
+      props: { id: e.id },
+    };
+  });
+}) satisfies GetStaticPaths;
+
+const lang = Astro.params.lang as Lang;
+const t = UI[lang];
+const site = await loadSite();
+const entry = site.entries.find((e) => e.id === Astro.props.id)!;
+const { line } = findStation(entry.data.stationId);
+const siblings = entriesFor(site, entry.data.stationId, lang);
+const next = siblings[siblings.findIndex((e) => e.id === entry.id) + 1];
+const route = { type: 'entry', lineId: line.id, stationId: entry.data.stationId, key: entry.data.key } as const;
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${entry.data.title} · ${t.brand}`}
+  description={entry.data.description}
+  crumbs={crumbsFor(route, lang, entry.data.title)}
+  alternates={alternatesFor(site, route)}
+  page="entry"
+>
+  <ReadingLayout lang={lang} line={line} stationId={entry.data.stationId} entry={entry} next={next} />
+</BaseLayout>

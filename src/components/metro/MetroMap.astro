@@ -1,0 +1,535 @@
+---
+import { NETWORK, findStation, type Side } from '../../data/metro';
+import type { Lang } from '../../i18n/langs';
+import { UI } from '../../i18n/ui';
+import { homeUrl, lineUrl, stationUrl } from '../../lib/routes';
+import { geometryFactor, scaleOf, type View } from '../../scripts/metro/camera';
+import { pathD } from '../../scripts/metro/geometry';
+import { TRAIN_PHASES, trainCars } from '../../scripts/metro/trains';
+import DragHint from './DragHint.astro';
+
+interface Props {
+  lang: Lang;
+  focusLine?: string | undefined;
+  focusStation?: string | undefined;
+  /** Encuadre inicial calculado para un escritorio de 1440 px; el script lo ajusta al tamaño real. */
+  view: View;
+}
+
+const { lang, focusLine, focusStation, view } = Astro.props;
+const t = UI[lang];
+const { central, lines } = NETWORK;
+const scale = scaleOf(view, { w: 1440, h: 836 });
+const k = 1 / scale;
+const g = geometryFactor(scale);
+const fmt = (n: number) => Number(n.toFixed(2));
+
+/** Ancho aproximado de un texto en px; solo se usa para alinear rótulos a la izquierda y la marca «Estás aquí». */
+const textWidth = (s: string, size: number) => s.length * size * 0.56;
+
+function stationLabel(side: Side) {
+  switch (side) {
+    case 'r':
+      return { x: 13, y: 4.5, anchor: 'start' };
+    case 'l':
+      return { x: -13, y: 4.5, anchor: 'end' };
+    case 't':
+      return { x: 0, y: -13, anchor: 'middle' };
+    case 'b':
+      return { x: 0, y: 22, anchor: 'middle' };
+  }
+}
+
+function terminalLabel(side: Side, name: string, sub: string) {
+  const w = 36 + Math.max(textWidth(name, 13), textWidth(sub, 11));
+  switch (side) {
+    case 't':
+      return { x: -w / 2, y: -52 };
+    case 'b':
+      return { x: -w / 2, y: 16 };
+    case 'r':
+      return { x: 16, y: -16 };
+    case 'l':
+      return { x: -16 - w, y: -16 };
+  }
+}
+
+const here = focusStation ? findStation(focusStation).station : undefined;
+const herePos = here ? { x: here.x, y: here.y, dy: -40 } : focusLine ? undefined : { x: central.x, y: central.y, dy: 24 };
+const hereW = textWidth(t.here, 11.5) + 22;
+
+const dimRules = lines
+  .map((l) => `.map[data-focus-line='${l.id}'] :is(.track,.train,.line-group,.central-arc):not([data-line='${l.id}']){opacity:.26}` +
+    `.map[data-zoom='far'][data-focus-line='${l.id}'] .stn[data-line='${l.id}'] .lbl{display:inline}`)
+  .join('');
+---
+
+<div
+  class="map"
+  data-map
+  data-lang={lang}
+  data-focus-line={focusLine}
+  data-focus-station={focusStation}
+  data-zoom={scale < 0.55 ? 'far' : 'near'}
+  transition:persist={`map-${lang}`}
+>
+  <div class="map-viewport" role="region" aria-label={t.map} aria-describedby={`map-help-${lang}`} tabindex="0" data-map-viewport>
+    <svg
+      class="map-svg"
+      data-map-svg
+      viewBox={`${fmt(view.x)} ${fmt(view.y)} ${fmt(view.w)} ${fmt(view.h)}`}
+      preserveAspectRatio="xMidYMid meet"
+      style={`--k:${fmt(k)};--g:${fmt(g)}`}
+      role="group"
+      aria-label={t.map}
+    >
+      <defs>
+        <pattern id={`grid-${lang}`} width="40" height="40" patternUnits="userSpaceOnUse">
+          <path d="M40 0H0V40" class="grid-line"></path>
+        </pattern>
+      </defs>
+      <rect class="map-bg" x="-1500" y="-1500" width="4000" height="4000" fill={`url(#grid-${lang})`}></rect>
+
+      <g class="tracks" aria-hidden="true">
+        {lines.map((l) => <path class="track" data-line={l.id} d={pathD(l.path)} style={`--c:var(--${l.id}-stroke)`} />)}
+      </g>
+
+      <g class="trains" aria-hidden="true" data-trains>
+        {
+          lines.flatMap((l) =>
+            TRAIN_PHASES.map((phase) => (
+              <g class="train" data-line={l.id} data-phase={phase} style={`--tf:var(--${l.id}-train);--tb:var(--${l.id}-train-border)`}>
+                {trainCars(l.path, 0, phase).map((p) => (
+                  <g class="car" transform={`translate(${fmt(p.x)} ${fmt(p.y)}) rotate(${fmt(p.angle)})`}>
+                    <rect class="car-body" x="-8.5" y="-4" width="17" height="8" rx="2.5" />
+                  </g>
+                ))}
+              </g>
+            )),
+          )
+        }
+      </g>
+
+      <g class="nodes">
+        {
+          lines.map((l) => (
+            <g class="line-group" data-line={l.id} style={`--c:var(--${l.id}-stroke)`}>
+              <a class="track-link" href={lineUrl(lang, l.id)} aria-label={t.lineLabel(l.num, l.name[lang])} data-line-link={l.id}>
+                <path class="track-hit" d={pathD(l.path)} />
+              </a>
+              {l.stations.map((s, i) => {
+                const lbl = stationLabel(s.side);
+                return (
+                  <a
+                    class:list={['stn', { 'is-current': s.id === focusStation }]}
+                    href={stationUrl(lang, s.id)}
+                    aria-label={t.stationLabel(l.name[lang], s.name[lang], i + 1, l.stations.length)}
+                    aria-current={s.id === focusStation ? 'page' : undefined}
+                    data-line={l.id}
+                    data-station={s.id}
+                  >
+                    <g transform={`translate(${s.x} ${s.y})`}>
+                      <g class="fx">
+                        <circle class="hit" r="14" />
+                        <circle class="halo" r="15" />
+                        <circle class="focus-ring" r="12" />
+                        <circle class="dot" r="6" />
+                      </g>
+                      <g class="lbl">
+                        <text x={lbl.x} y={lbl.y} text-anchor={lbl.anchor}>{s.name[lang]}</text>
+                      </g>
+                    </g>
+                  </a>
+                );
+              })}
+              {(() => {
+                const pos = terminalLabel(l.term.side, l.name[lang], l.terminal[lang]);
+                return (
+                  <a class="term" href={lineUrl(lang, l.id)} aria-label={t.terminalLabel(l.name[lang], l.terminal[lang])} data-line={l.id}>
+                    <g transform={`translate(${l.term.x} ${l.term.y})`}>
+                      <g class="fx">
+                        <circle class="hit" r="16" />
+                        <circle class="focus-ring" r="14" />
+                        <circle class="term-outer" r="8.5" />
+                        <circle class="term-inner" r="4" />
+                      </g>
+                      <g class="lbl">
+                        <g transform={`translate(${fmt(pos.x)} ${fmt(pos.y)})`}>
+                          <rect class="term-chip" width="30" height="20" rx="4" style={`fill:var(--${l.id})`} />
+                          <text class="term-chip-text" x="15" y="14" text-anchor="middle" style={`fill:var(--${l.id}-chip-text)`}>{l.id}</text>
+                          <text class="term-name" x="36" y="14.5">{l.name[lang]}</text>
+                          <text class="term-sub" x="36" y="31">{l.terminal[lang]}</text>
+                        </g>
+                      </g>
+                    </g>
+                  </a>
+                );
+              })()}
+            </g>
+          ))
+        }
+
+        <a class="central" href={homeUrl(lang)} aria-label={`${t.central}, ${t.centralSub}`}>
+          <g transform={`translate(${central.x} ${central.y})`}>
+            <g class="fx">
+              <circle class="hit" r="20" />
+              <circle class="focus-ring" r="20" />
+              {
+                lines.map((l, i) => {
+                  const a0 = ((i * 60 - 90 + 6) * Math.PI) / 180;
+                  const a1 = ((i * 60 - 90 + 54) * Math.PI) / 180;
+                  const r = 17;
+                  return (
+                    <path
+                      class="central-arc"
+                      data-line={l.id}
+                      d={`M${fmt(Math.cos(a0) * r)} ${fmt(Math.sin(a0) * r)} A${r} ${r} 0 0 1 ${fmt(Math.cos(a1) * r)} ${fmt(Math.sin(a1) * r)}`}
+                      style={`--c:var(--${l.id}-stroke)`}
+                    />
+                  );
+                })
+              }
+              <circle class="central-ring" r="12" />
+              <circle class="central-dot" r="4.5" />
+            </g>
+            <g class="lbl">
+              <text class="central-name" x="-26" y="-8" text-anchor="end">{t.central}</text>
+              <text class="central-sub" x="-26" y="8" text-anchor="end">{t.centralSub}</text>
+            </g>
+          </g>
+        </a>
+      </g>
+
+      <g class="here" data-here aria-hidden="true" display={herePos ? undefined : 'none'} transform={herePos ? `translate(${herePos.x} ${herePos.y})` : undefined}>
+        <g class="lbl">
+          <g data-here-offset transform={`translate(0 ${herePos?.dy ?? 0})`}>
+            <rect x={fmt(-hereW / 2)} y="-11" width={fmt(hereW)} height="22" rx="11" />
+            <text x="0" y="4" text-anchor="middle">{t.here}</text>
+          </g>
+        </g>
+      </g>
+    </svg>
+  </div>
+
+  <p class="sr-only" id={`map-help-${lang}`}>{t.mapHelp}</p>
+
+  <div class="map-controls js-only" role="group" aria-label={t.map}>
+    <button type="button" data-zoom="in" aria-label={t.zoomIn}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+    </button>
+    <button type="button" data-zoom="out" aria-label={t.zoomOut}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+    </button>
+    <button type="button" data-zoom="fit" aria-label={t.zoomFit}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V5h5M14 5h5v5M19 14v5h-5M10 19H5v-5" /></svg>
+    </button>
+  </div>
+
+  <DragHint lang={lang} />
+</div>
+
+<Fragment set:html={`<style>${dimRules}</style>`} />
+
+<script>
+  import '../../scripts/metro/map-controller';
+</script>
+
+<style>
+  .map {
+    position: relative;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .map-viewport {
+    position: absolute;
+    inset: 0;
+    touch-action: none;
+    cursor: grab;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .map-viewport:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .map.is-dragging .map-viewport {
+    cursor: grabbing;
+  }
+
+  .map-svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .grid-line {
+    fill: none;
+    stroke: var(--grid);
+    stroke-width: 1;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .track {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: calc(7px * var(--g));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: opacity 200ms ease;
+  }
+
+  .map[data-focus-line] .track {
+    stroke-width: calc(8.5px * var(--g));
+  }
+
+  .line-group,
+  .central-arc {
+    transition: opacity 200ms ease;
+  }
+
+  .track-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: calc(24px * var(--k));
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    pointer-events: stroke;
+  }
+
+  .track-link:focus {
+    outline: none;
+  }
+
+  .track-link:focus-visible .track-hit {
+    stroke: var(--focus);
+    stroke-opacity: 0.35;
+  }
+
+  .fx {
+    transform: scale(var(--g));
+  }
+
+  .lbl {
+    transform: scale(var(--k));
+  }
+
+  .stn,
+  .term,
+  .central,
+  .track-link {
+    cursor: pointer;
+  }
+
+  .stn:focus,
+  .term:focus,
+  .central:focus {
+    outline: none;
+  }
+
+  .hit {
+    fill: transparent;
+  }
+
+  .dot {
+    fill: var(--station);
+    stroke: var(--c);
+    stroke-width: 3;
+  }
+
+  .halo {
+    fill: var(--c);
+    opacity: 0;
+  }
+
+  .focus-ring {
+    fill: none;
+    stroke: var(--focus);
+    stroke-width: 3;
+    opacity: 0;
+  }
+
+  .stn:focus-visible .focus-ring,
+  .term:focus-visible .focus-ring,
+  .central:focus-visible .focus-ring {
+    opacity: 1;
+  }
+
+  .stn:hover .dot,
+  .stn:focus-visible .dot {
+    fill: var(--c);
+  }
+
+  .stn.is-current .halo {
+    opacity: 0.25;
+  }
+
+  .stn.is-current .dot {
+    fill: var(--c);
+    stroke: var(--station);
+    r: 8;
+  }
+
+  text {
+    fill: var(--ink);
+    font-family: var(--font);
+    paint-order: stroke;
+    stroke: var(--bg);
+    stroke-width: 3.5px;
+    stroke-linejoin: round;
+  }
+
+  .stn text {
+    font-size: 12.5px;
+    font-weight: 500;
+  }
+
+  .stn.is-current text {
+    font-weight: 800;
+  }
+
+  .term-outer {
+    fill: var(--station);
+    stroke: var(--c);
+    stroke-width: 4;
+  }
+
+  .term-inner {
+    fill: var(--c);
+  }
+
+  .term-chip-text {
+    font-size: 11px;
+    font-weight: 800;
+    stroke: none;
+  }
+
+  .term-name {
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .term-sub {
+    font-size: 11px;
+    fill: var(--muted);
+  }
+
+  .central-arc {
+    fill: none;
+    stroke: var(--c);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+
+  .central-ring {
+    fill: var(--station);
+    stroke: var(--ink);
+    stroke-width: 5;
+  }
+
+  .central-dot {
+    fill: var(--ink);
+  }
+
+  .central-name {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .central-sub {
+    font-size: 11px;
+    fill: var(--muted);
+  }
+
+  .here rect {
+    fill: var(--accent);
+  }
+
+  .here text {
+    fill: var(--on-accent);
+    stroke: none;
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+
+  .train {
+    pointer-events: none;
+  }
+
+  .car-body {
+    fill: var(--tf);
+    stroke: var(--tb);
+    stroke-width: 1.5;
+    transform: scale(var(--g));
+  }
+
+  .map[data-focus-line] .central-arc {
+    opacity: 0.3;
+  }
+
+  .map[data-zoom='far'] .stn .lbl,
+  .map[data-zoom='far'] .term-name,
+  .map[data-zoom='far'] .term-sub,
+  .map[data-zoom='far'] .central .lbl {
+    display: none;
+  }
+
+  .map-controls {
+    position: absolute;
+    right: 24px;
+    bottom: 24px;
+    display: grid;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+
+  .map-controls button {
+    display: grid;
+    place-items: center;
+    width: var(--target);
+    height: var(--target);
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+
+  .map-controls button + button {
+    border-top: 1px solid var(--border);
+  }
+
+  .map-controls button:disabled {
+    cursor: default;
+    opacity: 0.35;
+  }
+
+  .map-controls button:focus-visible {
+    outline-offset: -3px;
+  }
+
+  .map-controls svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+
+  @media (max-width: 760px) {
+    .map-controls {
+      right: 12px;
+      bottom: 12px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .track {
+      stroke: CanvasText;
+    }
+  }
+</style>

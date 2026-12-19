@@ -1,0 +1,60 @@
+---
+import { ClientRouter } from 'astro:transitions';
+import '../styles/global.css';
+import ThemeInit from '../components/ThemeInit.astro';
+import Topbar, { type Crumb } from '../components/Topbar.astro';
+import { LANGS, type Lang } from '../i18n/langs';
+import { UI } from '../i18n/ui';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  crumbs: Crumb[];
+  alternates: Record<Lang, { href: string; translated: boolean }>;
+  /** Tipo de página, para estilos y pruebas. */
+  page: 'home' | 'line' | 'station' | 'entry' | 'not-found';
+}
+
+const { lang, title, description, crumbs, alternates, page } = Astro.props;
+const t = UI[lang];
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+
+<!doctype html>
+<html lang={lang} data-theme="light" class="no-js">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {
+      LANGS.filter((l) => alternates[l].translated).map((l) => (
+        <link rel="alternate" hreflang={l} href={new URL(alternates[l].href, Astro.site)} />
+      ))
+    }
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#12161d" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <ThemeInit />
+    <ClientRouter fallback="swap" />
+  </head>
+  <body data-page={page}>
+    <a class="skip-link" href="#main">{t.skip}</a>
+    <Topbar lang={lang} crumbs={crumbs} alternates={alternates} />
+    <main id="main" tabindex="-1">
+      <slot />
+    </main>
+    <script>
+      import '../scripts/ui';
+    </script>
+  </body>
+</html>
+
+<style>
+  main:focus {
+    outline: none;
+  }
+</style>

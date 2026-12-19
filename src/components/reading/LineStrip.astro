@@ -1,0 +1,115 @@
+---
+import type { Line } from '../../data/metro';
+import type { Lang } from '../../i18n/langs';
+import { UI } from '../../i18n/ui';
+import { stationUrl } from '../../lib/routes';
+import Chip from '../Chip.astro';
+
+interface Props {
+  lang: Lang;
+  line: Line;
+  current: string;
+}
+
+const { lang, line, current } = Astro.props;
+const t = UI[lang];
+---
+
+<nav class="strip" aria-label={t.lineLabel(line.num, line.name[lang])} style={`--c: var(--${line.id}-stroke)`}>
+  <Chip lineId={line.id} />
+  <ol>
+    {
+      line.stations.map((s) => (
+        <li class:list={{ 'is-current': s.id === current }}>
+          <a href={stationUrl(lang, s.id)} aria-current={s.id === current ? 'location' : undefined}>
+            <span class="node" aria-hidden="true" />
+            <span class="name">{s.name[lang]}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ol>
+</nav>
+
+<style>
+  .strip {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 10px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--panel);
+    overflow-x: auto;
+  }
+
+  ol {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    position: relative;
+  }
+
+  li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    right: -50%;
+    top: 21px;
+    height: 4px;
+    background: var(--c);
+    z-index: 0;
+  }
+
+  a {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    min-width: 96px;
+    min-height: var(--target);
+    padding: 15px 6px 4px;
+    font-size: 12px;
+    text-decoration: none;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  a:hover {
+    color: var(--ink);
+  }
+
+  .node {
+    width: 13px;
+    height: 13px;
+    border: 3px solid var(--c);
+    border-radius: 50%;
+    background: var(--station);
+  }
+
+  .is-current a {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .is-current .node {
+    width: 15px;
+    height: 15px;
+    background: var(--c);
+    margin-top: -1px;
+  }
+
+  @media (max-width: 760px) {
+    .strip {
+      padding: 6px 12px;
+    }
+
+    a {
+      min-width: 84px;
+    }
+  }
+</style>

@@ -1,0 +1,144 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import type { Line } from '../../data/metro';
+import type { Lang } from '../../i18n/langs';
+import { UI } from '../../i18n/ui';
+import { entryUrl, stationUrl } from '../../lib/routes';
+import Chip from '../Chip.astro';
+import LineStrip from './LineStrip.astro';
+
+interface Props {
+  lang: Lang;
+  line: Line;
+  stationId: string;
+  entry: CollectionEntry<'entries'>;
+  next?: CollectionEntry<'entries'> | undefined;
+}
+
+const { lang, line, stationId, entry, next } = Astro.props;
+const t = UI[lang];
+const station = line.stations.find((s) => s.id === stationId)!;
+const { Content } = await render(entry);
+const d = entry.data;
+---
+
+<LineStrip lang={lang} line={line} current={stationId} />
+<article class="reading" style={`--c: var(--${line.id}-stroke)`}>
+  <a class="back" href={stationUrl(lang, stationId)}><span aria-hidden="true">‹</span> {t.backTo(station.name[lang])}</a>
+  <p class="kicker-row"><Chip lineId={line.id} /> <span class="kicker">{station.name[lang]}</span></p>
+  <h1 class="title">{d.title}</h1>
+  <p class="meta">{d.meta}</p>
+  <div class="image" role="img" aria-label={d.image ?? t.imagePlaceholder}>
+    <span aria-hidden="true">{t.imagePlaceholder}</span>
+  </div>
+  <div class="prose"><Content /></div>
+  {
+    d.links.length > 0 && (
+      <ul class="links">
+        {d.links.map((l) => (
+          <li>
+            <a class="btn" href={l.href} target="_blank" rel="noopener noreferrer">
+              {l.label} <span aria-hidden="true">↗</span>
+              <span class="sr-only">{t.externalLink}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+  <nav class="foot" aria-label={t.stations}>
+    <a class="btn" href={stationUrl(lang, stationId)}>{t.backTo(station.name[lang])}</a>
+    {
+      next && (
+        <a class="btn btn--primary" href={entryUrl(lang, next.data)} rel="next">
+          <span class="sr-only">{t.next}:</span>
+          {next.data.title} <span aria-hidden="true">›</span>
+        </a>
+      )
+    }
+  </nav>
+</article>
+
+<style>
+  .reading {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 24px 24px 64px;
+  }
+
+  .back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--target);
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .back:hover {
+    text-decoration: underline;
+  }
+
+  .kicker-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .title {
+    margin-top: 10px;
+    font-size: clamp(28px, 5vw, 40px);
+    font-weight: 800;
+    line-height: 1.15;
+  }
+
+  .meta {
+    margin-top: 8px;
+    color: var(--muted);
+  }
+
+  .image {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 16 / 7;
+    margin: 24px 0;
+    border-radius: var(--radius-lg);
+    border: 1px solid var(--border);
+    background:
+      repeating-linear-gradient(135deg, transparent 0 14px, color-mix(in srgb, var(--c) 10%, transparent) 14px 28px),
+      var(--soft);
+    color: var(--muted);
+    font-size: 14px;
+  }
+
+  .links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 24px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 40px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 760px) {
+    .reading {
+      padding: 16px 16px 48px;
+    }
+
+    .foot .btn {
+      flex: 1 1 100%;
+    }
+  }
+</style>

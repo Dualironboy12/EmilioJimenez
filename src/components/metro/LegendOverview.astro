@@ -1,0 +1,159 @@
+---
+import { NETWORK } from '../../data/metro';
+import type { Lang } from '../../i18n/langs';
+import { UI } from '../../i18n/ui';
+import { lineUrl } from '../../lib/routes';
+import Chip from '../Chip.astro';
+
+interface Props {
+  lang: Lang;
+}
+
+const { lang } = Astro.props;
+const t = UI[lang];
+---
+
+<aside class="panel legend" data-inset="left" aria-labelledby="legend-title">
+  <h2 id="legend-title" class="legend-title">{t.lines}</h2>
+  <p class="legend-sub">{t.linesSub}</p>
+  <ul class="legend-list">
+    {
+      NETWORK.lines.map((l) => (
+        <li>
+          <a class="legend-row" href={lineUrl(lang, l.id)} data-legend-line={l.id}>
+            <Chip lineId={l.id} />
+            <span class="legend-text">
+              <span class="legend-name">{l.name[lang]}</span>
+              <span class="legend-desc">{l.desc[lang]}</span>
+            </span>
+            <span class="chev" aria-hidden="true">›</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+  <dl class="keys">
+    <div><dt><span class="sym sym-central" aria-hidden="true"></span></dt><dd>{t.keyCentral}</dd></div>
+    <div><dt><span class="sym sym-station" aria-hidden="true"></span></dt><dd>{t.keyStation}</dd></div>
+    <div><dt><span class="sym sym-terminal" aria-hidden="true"></span></dt><dd>{t.keyTerminal}</dd></div>
+  </dl>
+</aside>
+
+<style>
+  .legend {
+    padding: 20px 16px 16px;
+  }
+
+  .legend-title {
+    padding: 0 8px;
+    font-size: 20px;
+  }
+
+  .legend-sub {
+    padding: 4px 8px 12px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .legend-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .legend-list li {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 8px;
+    border-radius: 10px;
+    text-decoration: none;
+  }
+
+  .legend-row:hover {
+    background: var(--soft);
+  }
+
+  .legend-row:active {
+    background: var(--border);
+  }
+
+  .legend-text {
+    display: grid;
+    flex: 1;
+  }
+
+  .legend-name {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .legend-desc {
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .chev {
+    font-size: 20px;
+    color: var(--muted);
+  }
+
+  .keys {
+    display: flex;
+    justify-content: space-between;
+    margin: 14px 8px 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .keys div {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .keys dd {
+    margin: 0;
+  }
+
+  .sym {
+    display: block;
+    border-radius: 50%;
+  }
+
+  .sym-central {
+    width: 14px;
+    height: 14px;
+    border: 4px solid var(--ink);
+  }
+
+  .sym-station {
+    width: 11px;
+    height: 11px;
+    border: 2.5px solid var(--muted);
+    background: var(--station);
+  }
+
+  .sym-terminal {
+    width: 14px;
+    height: 14px;
+    border: 3px solid var(--muted);
+    background: radial-gradient(var(--muted) 35%, var(--station) 40%);
+  }
+
+  @media (max-width: 760px) {
+    .legend {
+      padding: 20px 12px 12px;
+    }
+
+    .legend-row {
+      min-height: 64px;
+    }
+  }
+</style>

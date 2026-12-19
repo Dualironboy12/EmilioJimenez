@@ -1,0 +1,40 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import LineIndex from '../../../../components/metro/LineIndex.astro';
+import MapStage from '../../../../components/metro/MapStage.astro';
+import StationPanel from '../../../../components/metro/StationPanel.astro';
+import { NETWORK, findStation } from '../../../../data/metro';
+import { LANGS, type Lang } from '../../../../i18n/langs';
+import { UI } from '../../../../i18n/ui';
+import { alternatesFor, crumbsFor, entriesFor, loadSite, stationContent } from '../../../../lib/site';
+
+export const getStaticPaths = (() =>
+  LANGS.flatMap((lang) =>
+    NETWORK.lines.flatMap((l) =>
+      l.stations.map((s) => ({ params: { lang, line: l.slug[lang], station: s.slug[lang] }, props: { stationId: s.id } })),
+    ),
+  )) satisfies GetStaticPaths;
+
+const lang = Astro.params.lang as Lang;
+const { stationId } = Astro.props;
+const t = UI[lang];
+const site = await loadSite();
+const { line, station, index } = findStation(stationId);
+const route = { type: 'station', lineId: line.id, stationId } as const;
+const content = stationContent(site, stationId, lang);
+---
+
+<BaseLayout
+  lang={lang}
+  title={`${content.data.title} · ${line.name[lang]} · ${t.brand}`}
+  description={content.data.summary}
+  crumbs={crumbsFor(route, lang)}
+  alternates={alternatesFor(site, route)}
+  page="station"
+>
+  <MapStage lang={lang} focusLine={line.id} focusStation={station.id}>
+    <StationPanel lang={lang} line={line} index={index} content={content} entries={entriesFor(site, stationId, lang)} />
+    <LineIndex lang={lang} line={line} current={station.id} headingLevel={2} />
+  </MapStage>
+</BaseLayout>

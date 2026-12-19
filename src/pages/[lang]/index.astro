@@ -1,0 +1,30 @@
+---
+import type { GetStaticPaths } from 'astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LegendOverview from '../../components/metro/LegendOverview.astro';
+import MapStage from '../../components/metro/MapStage.astro';
+import { LANGS, type Lang } from '../../i18n/langs';
+import { UI } from '../../i18n/ui';
+import { alternatesFor, crumbsFor, loadSite } from '../../lib/site';
+
+export const getStaticPaths = (() => LANGS.map((lang) => ({ params: { lang } }))) satisfies GetStaticPaths;
+
+const lang = Astro.params.lang as Lang;
+const t = UI[lang];
+const site = await loadSite();
+const route = { type: 'home' } as const;
+---
+
+<BaseLayout
+  lang={lang}
+  title={t.homeTitle}
+  description={t.homeDescription}
+  crumbs={crumbsFor(route, lang)}
+  alternates={alternatesFor(site, route)}
+  page="home"
+>
+  <h1 class="sr-only">{t.homeTitle}</h1>
+  <MapStage lang={lang}>
+    <LegendOverview lang={lang} />
+  </MapStage>
+</BaseLayout>

@@ -1,0 +1,309 @@
+---
+import { render, type CollectionEntry } from 'astro:content';
+import type { Line } from '../../data/metro';
+import type { Lang } from '../../i18n/langs';
+import { UI } from '../../i18n/ui';
+import { entryUrl, homeUrl, lineUrl, stationUrl } from '../../lib/routes';
+import Chip from '../Chip.astro';
+
+interface Props {
+  lang: Lang;
+  line: Line;
+  index: number;
+  content: CollectionEntry<'stations'>;
+  entries: CollectionEntry<'entries'>[];
+}
+
+const { lang, line, index, content, entries } = Astro.props;
+const t = UI[lang];
+const prev = line.stations[index - 1];
+const next = line.stations[index + 1];
+const { Content, headings } = await render(content);
+const anchors = headings.filter((h) => h.depth === 2);
+const data = content.data;
+---
+
+<section class="panel station" data-inset="right" aria-labelledby="station-title" style={`--c: var(--${line.id}-stroke)`}>
+  <div class="top">
+    <Chip lineId={line.id} />
+    <span class="line-name">{line.name[lang]}</span>
+    <a class="close" href={lineUrl(lang, line.id)} aria-label={`${t.close} · ${t.backLine(line.name[lang])}`}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"></path></svg>
+    </a>
+  </div>
+  <p class="kicker">{t.stationOf(index + 1, line.stations.length)}</p>
+  <h1 id="station-title" class="title">{data.title}</h1>
+  {data.meta && <p class="meta">{data.meta}</p>}
+
+  {
+    anchors.length > 1 && (
+      <nav class="anchors" aria-label={t.onThisPage}>
+        {anchors.map((h) => (
+          <a href={`#${h.slug}`}>{h.text}</a>
+        ))}
+      </nav>
+    )
+  }
+
+  <div class="prose"><Content /></div>
+
+  {
+    data.email && (
+      <div class="email">
+        <p class="email-value">{data.email}</p>
+        <div class="email-actions">
+          <button type="button" class="btn btn--primary js-only" data-copy={data.email} data-copied={t.copied}>
+            {t.copyEmail}
+          </button>
+          <a class="btn" href={`mailto:${data.email}`}>{t.openMail}</a>
+          <p class="copy-status" data-copy-status role="status" />
+        </div>
+      </div>
+    )
+  }
+
+  {
+    data.links.length > 0 && (
+      <ul class="links">
+        {data.links.map((l) => (
+          <li>
+            <a href={l.href} target="_blank" rel="noopener noreferrer">
+              {l.label} <span aria-hidden="true">↗</span>
+              <span class="sr-only">{t.externalLink}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    )
+  }
+
+  {
+    entries.length > 0 && (
+      <>
+        <h2 class="kicker entries-title">{t.entriesIn}</h2>
+        <ul class="entries">
+          {entries.map((e) => (
+            <li>
+              <a href={entryUrl(lang, e.data)} data-entry={e.data.key}>
+                <span class="entry-title">{e.data.title}</span>
+                <span class="entry-meta">{e.data.meta}</span>
+                <span class="chev" aria-hidden="true">›</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </>
+    )
+  }
+
+  <nav class="steps" aria-label={t.stations}>
+    <div class="steps-row">
+      <a class="btn" href={prev ? stationUrl(lang, prev.id) : homeUrl(lang)} rel="prev">
+        <span aria-hidden="true">‹</span>
+        <span class="sr-only">{t.prev}:</span>
+        {prev ? prev.name[lang] : t.keyCentral}
+      </a>
+      {
+        next && (
+          <a class="btn" href={stationUrl(lang, next.id)} rel="next">
+            <span class="sr-only">{t.next}:</span>
+            {next.name[lang]} <span aria-hidden="true">›</span>
+          </a>
+        )
+      }
+    </div>
+    <a class="btn back-line" href={lineUrl(lang, line.id)}>{t.backLine(line.name[lang])}</a>
+  </nav>
+</section>
+
+<style>
+  .station {
+    padding: 16px 20px 20px;
+  }
+
+  .top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .line-name {
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .close {
+    display: grid;
+    place-items: center;
+    width: var(--target);
+    height: var(--target);
+    margin-left: auto;
+    margin-right: -8px;
+    border-radius: 50%;
+  }
+
+  .close:hover {
+    background: var(--soft);
+  }
+
+  .close svg {
+    width: 18px;
+    height: 18px;
+    stroke: currentColor;
+    stroke-width: 2;
+  }
+
+  .kicker {
+    margin-top: 6px;
+  }
+
+  .title {
+    margin-top: 4px;
+    font-size: 24px;
+    font-weight: 800;
+  }
+
+  .meta {
+    margin-top: 4px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .anchors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .anchors a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--soft);
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .email {
+    margin-top: 16px;
+  }
+
+  .email-value {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: var(--soft);
+    border: 1px solid var(--border);
+    font-weight: 600;
+    word-break: break-all;
+  }
+
+  .email-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  .no-js .email-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .copy-status {
+    grid-column: 1 / -1;
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  .copy-status:empty {
+    display: none;
+  }
+
+  .links,
+  .entries {
+    display: grid;
+    gap: 8px;
+    margin: 14px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .links a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: var(--target);
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+    text-decoration: none;
+  }
+
+  .links a:hover,
+  .entries a:hover {
+    border-color: var(--muted);
+  }
+
+  .entries-title {
+    margin-top: 18px;
+  }
+
+  .entries a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 2px 10px;
+    min-height: 56px;
+    padding: 10px 14px;
+    border: 1px solid var(--border);
+    border-left: 4px solid var(--c);
+    border-radius: 10px;
+    text-decoration: none;
+  }
+
+  .entry-title {
+    font-size: 14.5px;
+    font-weight: 600;
+  }
+
+  .entry-meta {
+    grid-column: 1;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+
+  .entries .chev {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    font-size: 20px;
+    color: var(--muted);
+  }
+
+  .steps {
+    display: grid;
+    gap: 8px;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  .steps-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .steps-row .btn:only-child {
+    grid-column: 1;
+  }
+
+  @media (max-width: 760px) {
+    .station {
+      padding: 16px;
+    }
+  }
+</style>

@@ -1,0 +1,85 @@
+---
+import { NETWORK } from '../../data/metro';
+import type { Lang } from '../../i18n/langs';
+import { cameraFor, type Insets } from '../../scripts/metro/camera';
+import MetroMap from './MetroMap.astro';
+
+interface Props {
+  lang: Lang;
+  focusLine?: string | undefined;
+  focusStation?: string | undefined;
+}
+
+const { lang, focusLine, focusStation } = Astro.props;
+/** Paneles de escritorio: leyenda a la izquierda (24 + 300 + 24) y ficha de estación a la derecha (24 + 400 + 24). */
+const insets: Insets = { l: 348, r: focusStation ? 448 : 0, t: 0, b: 0 };
+const view = cameraFor({ lineId: focusLine, stationId: focusStation }, NETWORK, { w: 1440, h: 836 }, insets, false);
+---
+
+<div class="stage" data-stage data-focus-line={focusLine} data-focus-station={focusStation}>
+  <slot />
+  <MetroMap lang={lang} focusLine={focusLine} focusStation={focusStation} view={view} />
+</div>
+
+<style>
+  .stage {
+    position: relative;
+    height: calc(100dvh - var(--topbar-h));
+    min-height: 520px;
+  }
+
+  .stage > :global(.map) {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .stage > :global([data-inset]) {
+    position: absolute;
+    top: 24px;
+    z-index: 2;
+    max-height: calc(100% - 48px);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  .stage > :global([data-inset='left']) {
+    left: 24px;
+    width: 300px;
+  }
+
+  .stage > :global([data-inset='right']) {
+    right: 24px;
+    width: 400px;
+    max-height: calc(100% - 210px);
+  }
+
+  @media (max-width: 760px) {
+    .stage {
+      display: flex;
+      flex-direction: column;
+      height: auto;
+      min-height: 0;
+    }
+
+    .stage > :global(.map) {
+      position: relative;
+      inset: auto;
+      order: -1;
+      height: 320px;
+      flex: none;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .stage > :global([data-inset]) {
+      position: static;
+      width: auto !important;
+      max-height: none !important;
+      overflow: visible;
+      margin: 0;
+      border-radius: 0;
+      border-width: 0 0 1px;
+      box-shadow: none;
+    }
+  }
+</style>
