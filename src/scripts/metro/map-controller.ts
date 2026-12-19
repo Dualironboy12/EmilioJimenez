@@ -97,14 +97,21 @@ function createController(map: HTMLElement): Controller {
     return true;
   }
 
+  let appliedScale = '';
+
   function apply(next: View) {
     view = next;
     const s = scaleOf(view, size);
     svg.setAttribute('viewBox', `${view.x.toFixed(2)} ${view.y.toFixed(2)} ${view.w.toFixed(2)} ${view.h.toFixed(2)}`);
-    svg.style.setProperty('--k', (1 / s).toFixed(4));
-    svg.style.setProperty('--g', geometryFactor(s).toFixed(4));
-    map.dataset['zoom'] = s < FAR_SCALE ? 'far' : 'near';
-    map.dataset['scale'] = s.toFixed(3);
+    const scale = s.toFixed(3);
+    // Al arrastrar la escala no cambia: reescribir las variables invalidaría el estilo de todas las etiquetas.
+    if (scale !== appliedScale) {
+      appliedScale = scale;
+      svg.style.setProperty('--k', (1 / s).toFixed(4));
+      svg.style.setProperty('--g', geometryFactor(s).toFixed(4));
+      map.dataset['zoom'] = s < FAR_SCALE ? 'far' : 'near';
+      map.dataset['scale'] = scale;
+    }
     if (limits) {
       if (zoomIn) zoomIn.disabled = s >= limits.maxScale - 1e-3;
       if (zoomOut) zoomOut.disabled = s <= limits.minScale + 1e-3;
