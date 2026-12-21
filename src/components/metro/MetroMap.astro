@@ -27,7 +27,7 @@ const fmt = (n: number) => Number(n.toFixed(2));
 
 const here = focusStation ? findStation(focusStation).station : undefined;
 const herePos = here ? { x: here.x, y: here.y, dy: -40 } : focusLine ? undefined : { x: central.x, y: central.y, dy: 24 };
-const hereW = textWidth(t.here, 11.5) + 22;
+const hereW = textWidth(t.here, 11.5, true) + 22;
 
 /** Con Tab solo se recorren las líneas; las paradas de una línea entran al orden cuando esa línea está abierta. */
 const stopTab = (lineId: string) => (lineId === focusLine ? undefined : -1);

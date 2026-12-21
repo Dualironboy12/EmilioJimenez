@@ -23,8 +23,7 @@ import {
   type Insets,
   type Size,
 } from '../../src/scripts/metro/camera';
-import { boundsOf } from '../../src/scripts/metro/geometry';
-import { legibleScale } from '../../src/scripts/metro/labels';
+import { legibleScale, terminalLabel } from '../../src/scripts/metro/labels';
 
 const DESKTOP: Size = { w: 1440, h: 836 };
 const MOBILE: Size = { w: 390, h: 320 };
@@ -102,9 +101,26 @@ describe('límites', () => {
       expect(limitsFor(NETWORK, size, insets, mobile).minScale).toBeGreaterThanOrEqual(legible - 1e-9);
     }
     // En un escritorio amplio la red completa ya es legible y el límite es el encuadre completo.
-    const overview = frame(boundsOf([[NETWORK.central.x, NETWORK.central.y], ...NETWORK.lines.flatMap((l) => l.path)]), DESKTOP, LEFT, { x: 150, y: 64 });
+    const overview = overviewView(NETWORK, DESKTOP, LEFT, false);
+    expect(scaleOf(overview, DESKTOP)).toBeGreaterThan(legible);
     expect(limitsFor(NETWORK, DESKTOP, LEFT, false).minScale).toBeCloseTo(scaleOf(overview, DESKTOP));
     expect(limitsFor(NETWORK, MOBILE, NO_INSETS, true).minScale).toBeCloseTo(legible);
+  });
+
+  it('la vista general de escritorio no corta los rótulos de las terminales', () => {
+    const v = overviewView(NETWORK, DESKTOP, LEFT, false);
+    const s = scaleOf(v, DESKTOP);
+    for (const lang of ['es', 'en'] as const) {
+      for (const l of NETWORK.lines) {
+        const t = terminalLabel(l.term.side, l.name[lang], l.terminal[lang]);
+        const px = (l.term.x - v.x) * s;
+        const py = (l.term.y - v.y) * s;
+        expect(px + t.x).toBeGreaterThanOrEqual(LEFT.l);
+        expect(px + t.x + t.w).toBeLessThanOrEqual(DESKTOP.w);
+        expect(py + t.y).toBeGreaterThanOrEqual(0);
+        expect(py + t.y + 36).toBeLessThanOrEqual(DESKTOP.h);
+      }
+    }
   });
 
   it('a la escala legible ningún rótulo se encima y un poco menos sí', () => {

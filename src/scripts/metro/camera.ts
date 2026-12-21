@@ -1,6 +1,6 @@
 import type { Network } from '../../data/metro';
 import { boundsOf, type Bounds, type Pt } from './geometry';
-import { legibleScale } from './labels';
+import { labelOverhang, legibleScale } from './labels';
 
 /** Encuadre en coordenadas del mundo: es el `viewBox` del SVG. */
 export interface View {
@@ -123,9 +123,20 @@ function networkPoints(network: Network): Pt[] {
  * Red completa con margen; si así las etiquetas quedarían ilegibles, se queda en la escala legible
  * centrada en la red y el resto se alcanza arrastrando.
  */
+/** Como `frame`, pero deja espacio para los rótulos que sobresalen del trazado (las terminales de los bordes). */
+function frameWithLabels(b: Bounds, network: Network, size: Size, insets: Insets, pad: { x: number; y: number }): View {
+  let view = frame(b, size, insets, pad);
+  // La holgura depende de la escala y la escala de la holgura; dos pasadas bastan para estabilizarla.
+  for (let i = 0; i < 2; i++) {
+    const o = labelOverhang(network, b, scaleOf(view, size));
+    view = frame(b, size, { l: insets.l + o.l, r: insets.r + o.r, t: insets.t + o.t, b: insets.b + o.b }, pad);
+  }
+  return view;
+}
+
 export function overviewView(network: Network, size: Size, insets: Insets, mobile: boolean): View {
   const b = boundsOf(networkPoints(network));
-  const view = frame(b, size, insets, mobile ? { x: 34, y: 30 } : { x: 150, y: 64 });
+  const view = frameWithLabels(b, network, size, insets, mobile ? { x: 16, y: 16 } : { x: 32, y: 24 });
   const legible = legibleScale(network, LEGIBLE_SCALE);
   if (scaleOf(view, size) >= legible) return view;
   return viewAt(b.x + b.w / 2, b.y + b.h / 2, legible, size, insets);
@@ -142,7 +153,8 @@ export function cameraFor(focus: Focus, network: Network, size: Size, insets: In
   } else if (focus.lineId) {
     const line = network.lines.find((l) => l.id === focus.lineId);
     if (!line) throw new Error(`Línea desconocida: ${focus.lineId}`);
-    view = frame(boundsOf(line.path), size, insets, mobile ? { x: 70, y: 48 } : { x: 150, y: 90 });
+    const lineOnly = { ...network, lines: [line] };
+    view = frameWithLabels(boundsOf(line.path), lineOnly, size, insets, mobile ? { x: 24, y: 24 } : { x: 64, y: 56 });
   } else {
     return overviewView(network, size, insets, mobile);
   }
