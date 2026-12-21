@@ -72,12 +72,15 @@ export function trainDistance(t: number, schedule: Schedule, phase: number): num
   return leg.from + (leg.to - leg.from) * easeInOutSine(local / leg.travel);
 }
 
-/** Posición de los dos vagones, uno a cada lado del centro del tren, siguiendo las curvas del trazado. */
-export function carPoses(path: readonly Pt[], d: number): [Pose, Pose] {
-  const off = (CAR_LENGTH + CAR_GAP) / 2;
+/**
+ * Posición de los dos vagones, uno a cada lado del centro del tren, siguiendo las curvas del trazado.
+ * `g` es el factor con el que se dibujan los vagones (`--g`); la separación debe escalar igual.
+ */
+export function carPoses(path: readonly Pt[], d: number, g = 1): [Pose, Pose] {
+  const off = ((CAR_LENGTH + CAR_GAP) / 2) * g;
   return [poseAt(path, d - off), poseAt(path, d + off)];
 }
 
-export function trainCars(line: RouteLine, t: number, phase: number, schedule = scheduleFor(line)): [Pose, Pose] {
-  return carPoses(line.path, trainDistance(t, schedule, phase));
+export function trainCars(line: RouteLine, t: number, phase: number, schedule = scheduleFor(line), g = 1): [Pose, Pose] {
+  return carPoses(line.path, trainDistance(t, schedule, phase), g);
 }

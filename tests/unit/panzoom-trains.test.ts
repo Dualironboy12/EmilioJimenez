@@ -202,4 +202,9 @@ describe('trenes', () => {
     expect(a.angle).toBe(90);
     expect(b.y - a.y).toBeCloseTo(CAR_LENGTH + CAR_GAP);
   });
+
+  it('la separación de los vagones escala igual que su tamaño (--g)', () => {
+    const [a, b] = carPoses([[0, 0], [0, 100]], 50, 0.5);
+    expect(b.y - a.y).toBeCloseTo((CAR_LENGTH + CAR_GAP) * 0.5);
+  });
 });

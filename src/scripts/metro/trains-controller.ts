@@ -31,8 +31,9 @@ export function startTrains(map: HTMLElement, svg: SVGSVGElement): void {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
   function draw() {
+    const g = Number(svg.style.getPropertyValue('--g')) || 1;
     for (const train of trains) {
-      const poses = carPoses(train.path, trainDistance(t, train.schedule, train.phase));
+      const poses = carPoses(train.path, trainDistance(t, train.schedule, train.phase), g);
       poses.forEach((p, i) => {
         train.cars[i]?.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${p.angle.toFixed(1)})`);
       });
@@ -58,6 +59,11 @@ export function startTrains(map: HTMLElement, svg: SVGSVGElement): void {
       frame = 0;
     }
   }
+
+  // Con los trenes en pausa no hay fotogramas, pero el zoom cambia `--g` y la separación de los vagones.
+  new MutationObserver(() => {
+    if (!frame) draw();
+  }).observe(svg, { attributes: true, attributeFilter: ['style'] });
 
   new IntersectionObserver((entries) => {
     visible = entries.some((e) => e.isIntersecting);
