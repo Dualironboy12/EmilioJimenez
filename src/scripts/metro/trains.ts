@@ -8,10 +8,12 @@ export const TRAIN_SPEED = 38;
 export const DWELL_S = 2;
 /** Los tramos aceleran y frenan, así que duran más que a velocidad constante. */
 export const LEG_SLOWDOWN = 1.25;
-/** Fases de los dos trenes de cada línea, desfasados entre sí. */
-export const TRAIN_PHASES = [0.08, 0.58] as const;
-/** Margen en los extremos para que los vagones no se monten en la Central ni en la terminal. */
+/** Fases de los tres trenes de cada línea, repartidos a lo largo del recorrido. */
+export const TRAIN_PHASES = [0.08, 0.41, 0.74] as const;
+/** Margen en los extremos para que los vagones no se monten en la Central ni en la terminal (a tamaño 1). */
 export const END_MARGIN = CAR_LENGTH + CAR_GAP + 8;
+/** Desplazamiento lateral de cada sentido respecto al eje de la vía (a tamaño 1); cada sentido va de un lado. */
+export const LANE_OFFSET = 3;
 
 export interface Leg {
   /** Inicio del tramo dentro del periodo, en segundos. */
@@ -27,6 +29,15 @@ export interface Schedule {
   stops: number[];
   legs: Leg[];
   period: number;
+  /** Largo del trazado. */
+  length: number;
+}
+
+export interface TrainState {
+  /** Distancia del centro del tren a lo largo del trazado. */
+  d: number;
+  /** Carril: 1 de ida (hacia la terminal), -1 de vuelta; entre ambos mientras cambia de vía en un extremo. */
+  side: number;
 }
 
 interface RouteLine {
@@ -54,7 +65,7 @@ export function scheduleFor(line: RouteLine, speed = TRAIN_SPEED, dwell = DWELL_
     legs.push({ t0: t, from, to, travel });
     t += travel + dwell;
   }
-  return { stops, legs, period: Math.max(t, dwell) };
+  return { stops, legs, period: Math.max(t, dwell), length };
 }
 
 /** Distancia del centro del tren a lo largo del trazado en el instante `t`. */
@@ -73,14 +84,61 @@ export function trainDistance(t: number, schedule: Schedule, phase: number): num
 }
 
 /**
- * Posición de los dos vagones, uno a cada lado del centro del tren, siguiendo las curvas del trazado.
- * `g` es el factor con el que se dibujan los vagones (`--g`); la separación debe escalar igual.
+ * El horario se calcula con el margen a tamaño 1; con zoom los vagones se dibujan más chicos (`g` < 1) y el tren
+ * debe llegar igual de pegado a la Central y a la terminal. Solo se estiran el primer y el último tramo, así las
+ * paradas en estaciones no se mueven.
  */
-export function carPoses(path: readonly Pt[], d: number, g = 1): [Pose, Pose] {
+export function reachEnds(d: number, schedule: Schedule, g: number): number {
+  const { stops, length } = schedule;
+  const lo = stops[0] ?? 0;
+  const hi = stops.at(-1) ?? length;
+  const m = Math.min(END_MARGIN * g, length / 2);
+  const first = stops[1] ?? hi;
+  const last = stops.at(-2) ?? lo;
+  if (d < first && first > lo) return m + ((d - lo) * (first - m)) / (first - lo);
+  if (d > last && hi > last) return last + ((d - last) * (length - m - last)) / (hi - last);
+  return d;
+}
+
+/** Posición y carril del tren; en los extremos cambia de carril durante la parada, antes de salir de vuelta. */
+export function trainState(t: number, schedule: Schedule, phase: number, g = 1): TrainState {
+  const { legs, period } = schedule;
+  if (legs.length === 0) return { d: reachEnds(schedule.stops[0] ?? 0, schedule, g), side: 1 };
+  const u = (((t + phase * period) % period) + period) % period;
+  let i = 0;
+  for (let k = 0; k < legs.length; k++) {
+    if (legs[k]!.t0 > u) break;
+    i = k;
+  }
+  const leg = legs[i]!;
+  const dir = Math.sign(leg.to - leg.from) || 1;
+  const local = u - leg.t0;
+  if (local < leg.travel) {
+    return { d: reachEnds(leg.from + (leg.to - leg.from) * easeInOutSine(local / leg.travel), schedule, g), side: dir };
+  }
+  const next = legs[(i + 1) % legs.length]!;
+  const nextDir = Math.sign(next.to - next.from) || 1;
+  const dwellEnd = i + 1 < legs.length ? next.t0 : period;
+  const k = nextDir === dir ? 0 : easeInOutSine(Math.min(1, (local - leg.travel) / Math.max(1e-6, dwellEnd - leg.t0 - leg.travel)));
+  return { d: reachEnds(leg.to, schedule, g), side: dir + (nextDir - dir) * k };
+}
+
+/**
+ * Posición de los dos vagones, uno a cada lado del centro del tren, siguiendo las curvas del trazado.
+ * `g` es el factor con el que se dibujan los vagones (`--g`); la separación y el carril escalan igual.
+ */
+export function carPoses(path: readonly Pt[], d: number, g = 1, side = 0): [Pose, Pose] {
   const off = ((CAR_LENGTH + CAR_GAP) / 2) * g;
-  return [poseAt(path, d - off), poseAt(path, d + off)];
+  const lane = LANE_OFFSET * g * side;
+  const shift = (p: Pose): Pose => {
+    if (!lane) return p;
+    const a = (p.angle * Math.PI) / 180;
+    return { ...p, x: p.x - Math.sin(a) * lane, y: p.y + Math.cos(a) * lane };
+  };
+  return [shift(poseAt(path, d - off)), shift(poseAt(path, d + off))];
 }
 
 export function trainCars(line: RouteLine, t: number, phase: number, schedule = scheduleFor(line), g = 1): [Pose, Pose] {
-  return carPoses(line.path, trainDistance(t, schedule, phase), g);
+  const { d, side } = trainState(t, schedule, phase, g);
+  return carPoses(line.path, d, g, side);
 }

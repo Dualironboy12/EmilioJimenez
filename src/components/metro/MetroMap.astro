@@ -74,7 +74,7 @@ const dimRules = lines
               <g class="train" data-line={l.id} data-phase={phase} style={`--tf:var(--${l.id}-train);--tb:var(--${l.id}-train-border)`}>
                 {trainCars(l, 0, phase, schedule, g).map((p) => (
                   <g class="car" transform={`translate(${fmt(p.x)} ${fmt(p.y)}) rotate(${fmt(p.angle)})`}>
-                    <rect class="car-body" x="-8.5" y="-4" width="17" height="8" rx="2.5" />
+                    <rect class="car-body" x="-8.5" y="-3" width="17" height="6" rx="2" />
                   </g>
                 ))}
               </g>

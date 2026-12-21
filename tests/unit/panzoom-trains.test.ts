@@ -17,13 +17,16 @@ import {
   CAR_LENGTH,
   DWELL_S,
   END_MARGIN,
+  LANE_OFFSET,
   LEG_SLOWDOWN,
   TRAIN_PHASES,
   TRAIN_SPEED,
   carPoses,
+  reachEnds,
   scheduleFor,
   trainCars,
   trainDistance,
+  trainState,
 } from '../../src/scripts/metro/trains';
 
 describe('panzoom', () => {
@@ -177,10 +180,54 @@ describe('trenes', () => {
     expect(schedule.period).toBeCloseTo(travel + schedule.legs.length * DWELL_S);
   });
 
-  it('los dos trenes de una línea van desfasados', () => {
+  it('los tres trenes de una línea van desfasados', () => {
+    expect(TRAIN_PHASES).toHaveLength(3);
     const { schedule } = schedules[2]!;
-    const [a, b] = TRAIN_PHASES.map((p) => trainDistance(0, schedule, p));
-    expect(Math.abs(a! - b!)).toBeGreaterThan(CAR_LENGTH * 2);
+    const ds = TRAIN_PHASES.map((p) => trainDistance(0, schedule, p));
+    for (let i = 0; i < ds.length; i++) {
+      for (let j = i + 1; j < ds.length; j++) expect(Math.abs(ds[i]! - ds[j]!)).toBeGreaterThan(CAR_LENGTH * 2);
+    }
+  });
+
+  it('con zoom llegan igual de pegados a la Central y a la terminal, sin mover las paradas intermedias', () => {
+    for (const { line, schedule } of schedules) {
+      const g = 0.5;
+      expect(reachEnds(schedule.stops[0]!, schedule, g)).toBeCloseTo(END_MARGIN * g);
+      expect(reachEnds(schedule.stops.at(-1)!, schedule, g)).toBeCloseTo(schedule.length - END_MARGIN * g);
+      for (const d of schedule.stops.slice(1, -1)) expect(reachEnds(d, schedule, g)).toBeCloseTo(d);
+      expect(reachEnds(schedule.stops[0]!, schedule, 1)).toBeCloseTo(END_MARGIN);
+      expect(pathLength(line.path)).toBeCloseTo(schedule.length);
+    }
+  });
+
+  it('cada sentido va en su carril y el cambio ocurre durante la parada en los extremos', () => {
+    const { schedule } = schedules[1]!;
+    const out = schedule.legs[0]!;
+    const back = schedule.legs.find((l) => l.to < l.from)!;
+    expect(trainState(out.t0 + out.travel / 2, schedule, 0).side).toBe(1);
+    expect(trainState(back.t0 + back.travel / 2, schedule, 0).side).toBe(-1);
+    // En la terminal: llega por un carril y sale por el otro sin saltos.
+    const turn = schedule.legs[schedule.legs.indexOf(back) - 1]!;
+    const arrive = turn.t0 + turn.travel;
+    let prev = trainState(arrive, schedule, 0).side;
+    expect(prev).toBeCloseTo(1);
+    for (let dt = 0.05; dt <= DWELL_S; dt += 0.05) {
+      const side = trainState(arrive + dt, schedule, 0).side;
+      expect(Math.abs(side - prev)).toBeLessThan(0.1);
+      prev = side;
+    }
+    expect(prev).toBeCloseTo(-1, 1);
+  });
+
+  it('dos trenes en sentidos opuestos en el mismo punto no se enciman', () => {
+    const path: Pt[] = [[0, 0], [100, 0]];
+    for (const g of [1, 0.5]) {
+      const [a] = carPoses(path, 50, g, 1);
+      const [b] = carPoses(path, 50, g, -1);
+      // Vagones de 6 de alto a tamaño 1: separados al menos su alto, escalado igual que el dibujo.
+      expect(Math.abs(a.y - b.y)).toBeCloseTo(2 * LANE_OFFSET * g);
+      expect(2 * LANE_OFFSET).toBeGreaterThanOrEqual(6);
+    }
   });
 
   it('los vagones quedan sobre el trazado y separados', () => {
@@ -188,8 +235,9 @@ describe('trenes', () => {
       for (const t of [0, 3.3, 17, 42]) {
         for (const phase of TRAIN_PHASES) {
           const [c1, c2] = trainCars(line, t, phase);
-          expect(project(line.path, [c1.x, c1.y]).offset).toBeLessThan(1e-6);
-          expect(project(line.path, [c2.x, c2.y]).offset).toBeLessThan(1e-6);
+          // Cada sentido va a un lado del eje, a no más que el carril.
+          expect(project(line.path, [c1.x, c1.y]).offset).toBeLessThanOrEqual(LANE_OFFSET + 1e-6);
+          expect(project(line.path, [c2.x, c2.y]).offset).toBeLessThanOrEqual(LANE_OFFSET + 1e-6);
           // En una curva la distancia en línea recta es menor que la del trazado, pero nunca se solapan.
           expect(Math.hypot(c1.x - c2.x, c1.y - c2.y)).toBeGreaterThan(CAR_LENGTH * 0.6);
         }

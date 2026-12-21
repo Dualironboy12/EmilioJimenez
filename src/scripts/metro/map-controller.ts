@@ -432,8 +432,10 @@ function createController(map: HTMLElement): Controller {
       const before = { size, insets };
       if (!measure()) return;
       if (followsRoute) {
-        stop();
-        apply(cameraFor(focus, NETWORK, size, insets, mobile));
+        // En móvil el mapa cambia de alto al navegar (el panel de abajo cambia); si la cámara va en camino, se redirige.
+        const target = cameraFor(focus, NETWORK, size, insets, mobile);
+        if (anim) animateTo(target, ROUTE_MS / 2);
+        else apply(target);
       } else {
         // Conserva el centro y la escala visibles al cambiar el tamaño.
         const s = scaleOf(view, before.size);

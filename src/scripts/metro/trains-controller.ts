@@ -1,7 +1,7 @@
 import { getLine } from '../../data/metro';
 import { TRAINS_EVENT, trainsPaused } from '../prefs';
 import type { Pt } from './geometry';
-import { carPoses, scheduleFor, trainDistance, type Schedule } from './trains';
+import { carPoses, scheduleFor, trainState, type Schedule } from './trains';
 
 interface Train {
   path: readonly Pt[];
@@ -33,7 +33,8 @@ export function startTrains(map: HTMLElement, svg: SVGSVGElement): void {
   function draw() {
     const g = Number(svg.style.getPropertyValue('--g')) || 1;
     for (const train of trains) {
-      const poses = carPoses(train.path, trainDistance(t, train.schedule, train.phase), g);
+      const { d, side } = trainState(t, train.schedule, train.phase, g);
+      const poses = carPoses(train.path, d, g, side);
       poses.forEach((p, i) => {
         train.cars[i]?.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${p.angle.toFixed(1)})`);
       });
