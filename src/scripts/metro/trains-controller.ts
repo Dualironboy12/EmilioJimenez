@@ -1,22 +1,24 @@
 import { getLine } from '../../data/metro';
 import { TRAINS_EVENT, trainsPaused } from '../prefs';
-import { pathLength, type Pt } from './geometry';
-import { carPoses, trainDistance } from './trains';
+import type { Pt } from './geometry';
+import { carPoses, scheduleFor, trainDistance, type Schedule } from './trains';
 
 interface Train {
   path: readonly Pt[];
-  length: number;
+  schedule: Schedule;
   phase: number;
   cars: SVGGElement[];
 }
 
 /** Anima los trenes de un mapa; se detiene sola con la pestaña oculta, el mapa fuera de vista o la pausa elegida. */
 export function startTrains(map: HTMLElement, svg: SVGSVGElement): void {
+  const schedules = new Map<string, Schedule>();
   const trains: Train[] = [...svg.querySelectorAll<SVGGElement>('.train')].map((g) => {
-    const path = getLine(g.dataset['line'] ?? '').path;
+    const line = getLine(g.dataset['line'] ?? '');
+    if (!schedules.has(line.id)) schedules.set(line.id, scheduleFor(line));
     return {
-      path,
-      length: pathLength(path),
+      path: line.path,
+      schedule: schedules.get(line.id)!,
       phase: Number(g.dataset['phase'] ?? 0),
       cars: [...g.querySelectorAll<SVGGElement>('.car')],
     };
@@ -30,7 +32,7 @@ export function startTrains(map: HTMLElement, svg: SVGSVGElement): void {
 
   function draw() {
     for (const train of trains) {
-      const poses = carPoses(train.path, trainDistance(t, train.length, train.phase));
+      const poses = carPoses(train.path, trainDistance(t, train.schedule, train.phase));
       poses.forEach((p, i) => {
         train.cars[i]?.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${p.angle.toFixed(1)})`);
       });
