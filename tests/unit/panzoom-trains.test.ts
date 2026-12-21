@@ -200,23 +200,35 @@ describe('trenes', () => {
     }
   });
 
-  it('cada sentido va en su carril y el cambio ocurre durante la parada en los extremos', () => {
-    const { schedule } = schedules[1]!;
+  it('cada sentido va en su carril y el desvío ocurre al salir de cada extremo, un vagón tras otro', () => {
+    const { line, schedule } = schedules[0]!;
     const out = schedule.legs[0]!;
     const back = schedule.legs.find((l) => l.to < l.from)!;
-    expect(trainState(out.t0 + out.travel / 2, schedule, 0).side).toBe(1);
-    expect(trainState(back.t0 + back.travel / 2, schedule, 0).side).toBe(-1);
-    // En la terminal: llega por un carril y sale por el otro sin saltos.
+    // En plena marcha (después del desvío) cada sentido va en su carril.
+    expect(trainState(out.t0 + out.travel * 0.85, schedule, 0).side).toBeCloseTo(1);
+    expect(trainState(back.t0 + back.travel * 0.85, schedule, 0).side).toBeCloseTo(-1);
+
+    // Durante la parada en la terminal, el tren no se desliza de lado.
     const turn = schedule.legs[schedule.legs.indexOf(back) - 1]!;
     const arrive = turn.t0 + turn.travel;
-    let prev = trainState(arrive, schedule, 0).side;
-    expect(prev).toBeCloseTo(1);
-    for (let dt = 0.05; dt <= DWELL_S; dt += 0.05) {
-      const side = trainState(arrive + dt, schedule, 0).side;
-      expect(Math.abs(side - prev)).toBeLessThan(0.1);
-      prev = side;
+    for (let dt = 0; dt < DWELL_S - 0.05; dt += 0.25) {
+      expect(trainState(arrive + dt, schedule, 0).side).toBe(1);
     }
-    expect(prev).toBeCloseTo(-1, 1);
+
+    // Al salir de la terminal, el vagón delantero entra al desvío antes que el trasero y sin saltos.
+    let [prevA, prevB] = trainCars(line, back.t0, 0, schedule, 1);
+    let sawStagger = false;
+    for (let dt = 0.05; dt <= back.travel; dt += 0.05) {
+      const [a, b] = trainCars(line, back.t0 + dt, 0, schedule, 1);
+      expect(Math.hypot(a.x - prevA.x, a.y - prevA.y)).toBeLessThan(6);
+      expect(Math.hypot(b.x - prevB.x, b.y - prevB.y)).toBeLessThan(6);
+      // En L1 (vertical hacia arriba), el carril se ve en x; el vagón delantero (b) cambia antes que el trasero (a).
+      if (Math.abs(a.x - b.x) > 0.5) sawStagger = true;
+      prevA = a;
+      prevB = b;
+    }
+    expect(sawStagger).toBe(true);
+    expect(trainState(back.t0 + back.travel - 0.01, schedule, 0).side).toBeCloseTo(-1, 2);
   });
 
   it('dos trenes en sentidos opuestos en el mismo punto no se enciman', () => {

@@ -16,6 +16,7 @@ export interface Station {
 export interface Line {
   id: string;
   num: number;
+  published: boolean;
   name: Localized;
   desc: Localized;
   terminal: Localized;
@@ -45,6 +46,7 @@ export const NETWORK: Network = {
     {
       id: 'L1',
       num: 1,
+      published: true,
       name: { es: 'Sobre mí', en: 'About me' },
       desc: { es: 'Historia, perfil y habilidades', en: 'Story, profile and skills' },
       terminal: { es: 'Terminal Perfil', en: 'Profile Terminal' },
@@ -61,6 +63,7 @@ export const NETWORK: Network = {
     {
       id: 'L2',
       num: 2,
+      published: false,
       name: { es: 'Educación', en: 'Education' },
       desc: { es: 'Universidad, cursos y certificados', en: 'University, courses and certificates' },
       terminal: { es: 'Terminal Académica', en: 'Academic Terminal' },
@@ -77,6 +80,7 @@ export const NETWORK: Network = {
     {
       id: 'L3',
       num: 3,
+      published: false,
       name: { es: 'Experiencia laboral', en: 'Work experience' },
       desc: { es: 'Trayectoria, puestos y logros', en: 'Career, roles and achievements' },
       terminal: { es: 'Terminal Trayectoria', en: 'Career Terminal' },
@@ -94,6 +98,7 @@ export const NETWORK: Network = {
     {
       id: 'L4',
       num: 4,
+      published: false,
       name: { es: 'Proyectos', en: 'Projects' },
       desc: { es: 'Portafolio web, apps y diseño', en: 'Web portfolio, apps and design' },
       terminal: { es: 'Terminal Portafolio', en: 'Portfolio Terminal' },
@@ -110,6 +115,7 @@ export const NETWORK: Network = {
     {
       id: 'L5',
       num: 5,
+      published: false,
       name: { es: 'Contacto', en: 'Contact' },
       desc: { es: 'Correo, redes y ubicación', en: 'Email, social and location' },
       terminal: { es: 'Terminal Conexión', en: 'Connection Terminal' },
@@ -125,6 +131,7 @@ export const NETWORK: Network = {
     {
       id: 'L6',
       num: 6,
+      published: false,
       name: { es: 'Blog', en: 'Blog' },
       desc: { es: 'Artículos, tutoriales y notas', en: 'Articles, tutorials and notes' },
       terminal: { es: 'Terminal Lecturas', en: 'Reading Terminal' },
@@ -140,6 +147,10 @@ export const NETWORK: Network = {
     },
   ],
 };
+
+export function publishedLines(network: Network = NETWORK): Line[] {
+  return network.lines.filter((l) => l.published);
+}
 
 export function getLine(id: string, network: Network = NETWORK): Line {
   const line = network.lines.find((l) => l.id === id);

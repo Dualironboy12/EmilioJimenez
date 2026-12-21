@@ -4,14 +4,14 @@ import BaseLayout from '../../../../layouts/BaseLayout.astro';
 import LineIndex from '../../../../components/metro/LineIndex.astro';
 import MapStage from '../../../../components/metro/MapStage.astro';
 import StationPanel from '../../../../components/metro/StationPanel.astro';
-import { NETWORK, findStation } from '../../../../data/metro';
+import { NETWORK, findStation, publishedLines } from '../../../../data/metro';
 import { LANGS, type Lang } from '../../../../i18n/langs';
 import { UI } from '../../../../i18n/ui';
 import { alternatesFor, crumbsFor, entriesFor, loadSite, stationContent } from '../../../../lib/site';
 
 export const getStaticPaths = (() =>
   LANGS.flatMap((lang) =>
-    NETWORK.lines.flatMap((l) =>
+    publishedLines(NETWORK).flatMap((l) =>
       l.stations.map((s) => ({ params: { lang, line: l.slug[lang], station: s.slug[lang] }, props: { stationId: s.id } })),
     ),
   )) satisfies GetStaticPaths;

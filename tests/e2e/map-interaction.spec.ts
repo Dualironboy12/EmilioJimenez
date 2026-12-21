@@ -12,7 +12,7 @@ test.describe('mouse', () => {
     await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const before = await viewBox(page);
-    const station = page.getByRole('link', { name: /^Logros, estación 3 de 5/ });
+    const station = page.getByRole('link', { name: /^Habilidades, estación 3 de 4/ });
     const box = (await station.locator('.dot').boundingBox())!;
     const start = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
     await page.mouse.move(start.x, start.y);
@@ -30,14 +30,14 @@ test.describe('mouse', () => {
   test('un clic que se mueve menos de 5 px sigue navegando', async ({ page }) => {
     await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
-    const box = (await page.getByRole('link', { name: /^Logros, estación 3 de 5/ }).locator('.dot').boundingBox())!;
+    const box = (await page.getByRole('link', { name: /^Habilidades, estación 3 de 4/ }).locator('.dot').boundingBox())!;
     const x = box.x + box.width / 2;
     const y = box.y + box.height / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
     await page.mouse.move(x + 3, y + 2);
     await page.mouse.up();
-    await expect(page).toHaveURL('/EmilioJimenez/es/experiencia/logros/');
+    await expect(page).toHaveURL('/EmilioJimenez/es/sobre-mi/habilidades/');
   });
 
   test('la rueda acerca y aleja alrededor del puntero', async ({ page }) => {
@@ -250,10 +250,10 @@ test.describe('táctil', () => {
   });
 
   test('un toque en una estación navega', async ({ page }) => {
-    await page.goto('/EmilioJimenez/es/educacion/');
+    await page.goto('/EmilioJimenez/es/sobre-mi/');
     await mapReady(page);
-    await page.getByRole('link', { name: /^Diplomado, estación 2 de 4/ }).locator('.dot').tap();
-    await expect(page).toHaveURL('/EmilioJimenez/es/educacion/diplomado/');
+    await page.getByRole('link', { name: /^Mi historia, estación 2 de 4/ }).locator('.dot').tap();
+    await expect(page).toHaveURL('/EmilioJimenez/es/sobre-mi/historia/');
   });
 
   test('pellizcar acerca el mapa (CDP)', async ({ page, browserName }) => {

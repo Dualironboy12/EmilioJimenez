@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { builtRoutes, isMobile, mapReady, seedStorage } from './helpers';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const SAMPLE = ['/EmilioJimenez/es/', '/EmilioJimenez/en/', '/EmilioJimenez/es/educacion/', '/EmilioJimenez/es/educacion/certificaciones/', '/EmilioJimenez/en/contact/email/', '/EmilioJimenez/es/proyectos/destacados/proyecto-alfa/'];
+const SAMPLE = ['/EmilioJimenez/es/', '/EmilioJimenez/en/', '/EmilioJimenez/es/sobre-mi/', '/EmilioJimenez/es/sobre-mi/quien-soy/', '/EmilioJimenez/en/about/skills/'];
 
 async function audit(page: Page) {
   const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -42,7 +42,7 @@ test('orden de foco en la portada', async ({ page }, testInfo) => {
   await page.goto('/EmilioJimenez/es/');
   await mapReady(page);
   const order: string[] = [];
-  for (let i = 0; i < 19; i++) {
+  for (let i = 0; i < 9; i++) {
     await page.keyboard.press('Tab');
     order.push(
       await page.evaluate(() => {
@@ -52,11 +52,11 @@ test('orden de foco en la portada', async ({ page }, testInfo) => {
     );
   }
   expect(order.slice(0, 5)).toEqual(['Saltar al contenido', 'Emilio · Portafolio · Estación Central', 'ENEnglish', 'Tema oscuro', 'Pausar trenes']);
-  expect(order.slice(5, 11).map((s) => s.slice(0, 2))).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6']);
-  expect(order[11]).toBe('Mapa de la red');
-  // En la portada el mapa solo ofrece las seis líneas; las estaciones esperan a que se abra una.
-  expect(order.slice(12, 18).map((s) => s.slice(0, 7))).toEqual(['Línea 1', 'Línea 2', 'Línea 3', 'Línea 4', 'Línea 5', 'Línea 6']);
-  expect(order[18]).toBe('Acercar');
+  expect(order[5]?.slice(0, 2)).toBe('L1');
+  expect(order[6]).toBe('Mapa de la red');
+  // En la portada el mapa solo ofrece las líneas publicadas; las estaciones esperan a que se abra la línea.
+  expect(order[7]?.slice(0, 7)).toBe('Línea 1');
+  expect(order[8]).toBe('Acercar');
 });
 
 test('Enter abre una línea; Tab recorre la Central y sus paradas; Escape vuelve a la línea', async ({ page }, testInfo) => {
@@ -69,13 +69,13 @@ test('Enter abre una línea; Tab recorre la Central y sus paradas; Escape vuelve
       const el = document.activeElement as HTMLElement;
       return el.getAttribute('aria-label') ?? el.textContent?.replace(/\s+/g, ' ').trim() ?? '';
     });
-  const l2 = page.locator('[data-line-link="L2"]');
+  const l1 = page.locator('[data-line-link="L1"]');
 
-  await l2.focus();
+  await l1.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/EmilioJimenez/es/educacion/');
+  await expect(page).toHaveURL('/EmilioJimenez/es/sobre-mi/');
   await mapReady(page);
-  await expect(l2).toBeFocused();
+  await expect(l1).toBeFocused();
 
   const stops: string[] = [];
   for (let i = 0; i < 7; i++) {
@@ -83,30 +83,30 @@ test('Enter abre una línea; Tab recorre la Central y sus paradas; Escape vuelve
     stops.push(await focused());
   }
   expect(stops[0]).toBe('Estación Central');
-  expect(stops.slice(1, 5).map((s) => s.match(/estación (\d) de 4 de Educación/)?.[1])).toEqual(['1', '2', '3', '4']);
-  expect(stops[5]).toMatch(/^L2\s*Educación/);
-  expect(stops[6]).toBe('Línea 3: Experiencia laboral');
+  expect(stops.slice(1, 5).map((s) => s.match(/estación (\d) de 4 de Sobre mí/)?.[1])).toEqual(['1', '2', '3', '4']);
+  expect(stops[5]).toMatch(/^L1\s*Sobre mí/);
+  expect(stops[6]).toBe('Acercar');
 
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Shift+Tab');
   await page.keyboard.press('Escape');
-  await expect(l2).toBeFocused();
+  await expect(l1).toBeFocused();
 
   await page.keyboard.press('Tab');
-  await expect(page.locator('.stop-central[data-line="L2"]')).toBeFocused();
+  await expect(page.locator('.stop-central[data-line="L1"]')).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/EmilioJimenez/es/');
   await mapReady(page);
   // De vuelta en la portada las paradas salen del orden y el foco queda en la línea.
-  await expect(l2).toBeFocused();
+  await expect(l1).toBeFocused();
   await page.keyboard.press('Tab');
-  expect(await focused()).toMatch(/^Línea 3/);
+  expect(await focused()).toBe('Acercar');
 });
 
 test('el salto al contenido y el foco visible', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'Teclado físico solo en escritorio');
   await seedStorage(page);
-  await page.goto('/EmilioJimenez/es/educacion/');
+  await page.goto('/EmilioJimenez/es/sobre-mi/');
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Saltar al contenido' });
   await expect(skip).toBeFocused();
@@ -114,7 +114,7 @@ test('el salto al contenido y el foco visible', async ({ page }, testInfo) => {
   await skip.press('Enter');
   await expect(page.locator('#main')).toBeFocused();
 
-  const link = page.locator('[data-index-station="cursos"]');
+  const link = page.locator('[data-index-station="habilidades"]');
   await link.focus();
   const outline = await link.evaluate((el) => getComputedStyle(el).outlineStyle);
   expect(outline).not.toBe('none');
@@ -123,7 +123,7 @@ test('el salto al contenido y el foco visible', async ({ page }, testInfo) => {
 test('objetivos táctiles de al menos 44 px en móvil', async ({ page }, testInfo) => {
   test.skip(!isMobile(testInfo), 'Solo móvil');
   await seedStorage(page);
-  for (const route of ['/EmilioJimenez/es/', '/EmilioJimenez/es/educacion/', '/EmilioJimenez/es/contacto/correo/', '/EmilioJimenez/es/blog/articulos/portafolio-como-mapa-de-metro/']) {
+  for (const route of ['/EmilioJimenez/es/', '/EmilioJimenez/es/sobre-mi/', '/EmilioJimenez/es/sobre-mi/quien-soy/']) {
     await page.goto(route);
     const targets = page.locator(
       '.topbar a, .topbar button, .legend-row, .rail a, .map-controls button, .station .close, .station .btn, .station .links a, .entries a, .reading .back, .reading .btn, .strip a',

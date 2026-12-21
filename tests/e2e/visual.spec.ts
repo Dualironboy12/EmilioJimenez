@@ -3,9 +3,8 @@ import { mapReady, seedStorage } from './helpers';
 
 const PAGES = [
   ['central', '/EmilioJimenez/es/'],
-  ['linea', '/EmilioJimenez/es/educacion/'],
-  ['estacion', '/EmilioJimenez/es/contacto/correo/'],
-  ['lectura', '/EmilioJimenez/es/proyectos/destacados/proyecto-alfa/'],
+  ['linea', '/EmilioJimenez/es/sobre-mi/'],
+  ['estacion', '/EmilioJimenez/es/sobre-mi/quien-soy/'],
 ] as const;
 
 // Las capturas de referencia se generan en Chromium (escritorio y Pixel 7); el resto de motores difiere en el suavizado de fuentes.

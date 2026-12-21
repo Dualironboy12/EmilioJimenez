@@ -9,14 +9,16 @@ import { alternatesFor, crumbsFor, entriesFor, loadSite } from '../../../../../l
 
 export const getStaticPaths = (async () => {
   const site = await loadSite();
-  return site.entries.map((e) => {
-    const { line, station } = findStation(e.data.stationId);
-    const lang = e.data.lang;
-    return {
-      params: { lang, line: line.slug[lang], station: station.slug[lang], entry: e.data.slug },
-      props: { id: e.id },
-    };
-  });
+  return site.entries
+    .filter((e) => findStation(e.data.stationId).line.published)
+    .map((e) => {
+      const { line, station } = findStation(e.data.stationId);
+      const lang = e.data.lang;
+      return {
+        params: { lang, line: line.slug[lang], station: station.slug[lang], entry: e.data.slug },
+        props: { id: e.id },
+      };
+    });
 }) satisfies GetStaticPaths;
 
 const lang = Astro.params.lang as Lang;
