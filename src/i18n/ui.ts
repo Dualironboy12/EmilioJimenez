@@ -48,6 +48,7 @@ export interface UiStrings {
   homeDescription: string;
   imagePlaceholder: string;
   entriesIn: string;
+  comingSoon: string;
 }
 
 export const UI: Record<Lang, UiStrings> = {
@@ -100,6 +101,7 @@ export const UI: Record<Lang, UiStrings> = {
     homeDescription: 'Portafolio de Emilio con forma de mapa de metro: educación, experiencia, proyectos, contacto y blog.',
     imagePlaceholder: 'Imagen de muestra',
     entriesIn: 'Entradas en esta estación',
+    comingSoon: 'Próximamente',
   },
   en: {
     brand: 'Emilio · Portfolio',
@@ -150,5 +152,6 @@ export const UI: Record<Lang, UiStrings> = {
     homeDescription: 'Emilio’s portfolio shaped like a metro map: education, experience, projects, contact and blog.',
     imagePlaceholder: 'Sample image',
     entriesIn: 'Entries in this station',
+    comingSoon: 'Coming soon',
   },
 };

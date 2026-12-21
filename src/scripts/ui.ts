@@ -47,6 +47,15 @@ function setup() {
     });
   }
 
+  for (const el of document.querySelectorAll<HTMLElement>('[data-age]')) {
+    const [y, m, d] = (el.dataset['age'] ?? '').split('-').map(Number);
+    if (!y || !m || !d) continue;
+    const now = new Date();
+    let age = now.getFullYear() - y;
+    if (now.getMonth() + 1 < m || (now.getMonth() + 1 === m && now.getDate() < d)) age -= 1;
+    el.textContent = String(age);
+  }
+
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
     button.addEventListener('click', async () => {
       const value = button.dataset['copy'] ?? '';

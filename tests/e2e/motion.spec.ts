@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { mapReady, mapScale, openLegend, seedStorage } from './helpers';
 
-const carTransform = (page: Page) => page.locator('.train[data-line="L3"] .car').first().getAttribute('transform');
+const carTransform = (page: Page) => page.locator('.train[data-line="L1"] .car').first().getAttribute('transform');
 
 test('los trenes avanzan y la pausa se recuerda entre visitas', async ({ page }) => {
   await seedStorage(page, { trains: 'running' });
@@ -68,7 +68,7 @@ test('los trenes no interceptan clics y están ocultos a lectores de pantalla', 
   const trains = page.locator('[data-trains-layer]');
   await expect(trains).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('.train').first()).toHaveCSS('pointer-events', 'none');
-  await expect(page.locator('.train')).toHaveCount(24);
+  await expect(page.locator('.train')).toHaveCount(4);
 });
 
 test.describe('movimiento reducido', () => {
@@ -100,8 +100,8 @@ test.describe('movimiento reducido', () => {
       });
     });
     await openLegend(page);
-    await page.locator('.legend').getByRole('link', { name: /Blog/ }).click();
-    await expect(page).toHaveURL('/EmilioJimenez/es/blog/');
+    await page.locator('.legend').getByRole('link', { name: /Sobre mí/ }).click();
+    await expect(page).toHaveURL('/EmilioJimenez/es/sobre-mi/');
     const scale = await mapScale(page);
     await page.waitForTimeout(300);
     expect(await mapScale(page)).toBe(scale);
@@ -114,7 +114,7 @@ test('sin movimiento reducido la cámara se anima al navegar', async ({ page }) 
   await page.goto('/EmilioJimenez/es/');
   await mapReady(page);
   await openLegend(page);
-  await page.locator('.legend').getByRole('link', { name: /Blog/ }).click();
+  await page.locator('.legend').getByRole('link', { name: /Sobre mí/ }).click();
   await expect(page.locator('[data-map]')).toHaveAttribute('data-animating', 'true');
   await mapReady(page);
 });

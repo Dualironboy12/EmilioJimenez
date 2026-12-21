@@ -1,9 +1,13 @@
 ---
 interface Props {
   lineId: string;
+  muted?: boolean;
   class?: string;
 }
-const { lineId, class: className } = Astro.props;
+const { lineId, muted = false, class: className } = Astro.props;
+const style = muted
+  ? '--chip-bg: var(--unpublished); --chip-fg: var(--unpublished-chip-text)'
+  : `--chip-bg: var(--${lineId}); --chip-fg: var(--${lineId}-chip-text)`;
 ---
 
-<span class:list={['chip', className]} style={`--chip-bg: var(--${lineId}); --chip-fg: var(--${lineId}-chip-text)`}>{lineId}</span>
+<span class:list={['chip', className]} style={style}>{lineId}</span>

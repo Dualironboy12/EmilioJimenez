@@ -3,13 +3,19 @@ lineId: "L1"
 stationId: "historia"
 lang: "en"
 title: "My story"
-summary: "Sample content for the My story station."
+summary: "From early high school projects in machine learning and FIRST robotics to building and deploying Data and AI/ML systems."
 ---
 
-## Summary
+## How I started
 
-Placeholder text for the “My story” station. Replace it with your real content in this Markdown file.
+I've been interested in computers and programming from a very early age, though my first hands-on experience with **artificial intelligence** came in high school.
 
-## Details
+I took a virtual summer course on practical machine learning applications—such as cancer cell recognition and identifying critical zones after natural disasters—and competed in the **FIRST** robotics competition with team **5887 Imperator**, where I developed the computer vision system for the robot's autonomous mode.
 
-A second sample section to check length, hierarchy and the panel anchors.
+## During college
+
+From that point on, my interest in artificial intelligence grew steadily. Throughout my undergraduate studies, I have taken part in competitions, hackathons, projects, and internships—most often as an AI/ML specialist—which has given me plenty of room to learn and experiment.
+
+## Today
+
+Even though I haven't graduated yet, I have built solid technical and administrative experience developing and deploying **Data & AI/ML** systems that solve problems efficiently, practically, and with a focus on the user, the client, and people.

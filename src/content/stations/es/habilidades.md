@@ -3,13 +3,31 @@ lineId: "L1"
 stationId: "habilidades"
 lang: "es"
 title: "Habilidades"
-summary: "Contenido de muestra de la estación Habilidades."
+summary: "Lenguajes de programación, frameworks de IA/ML, desarrollo móvil, web, videojuegos, nube y herramientas de hardware."
 ---
 
-## Resumen
+## Lenguajes de programación
 
-Texto provisional para la estación «Habilidades». Sustitúyelo por tu contenido real en este archivo Markdown.
+Python, Java, C, C++, C#, Objective-C, Swift, JavaScript, TypeScript, HTML, CSS, R, SQL, PHP, Prolog, Kotlin, Dart, VHDL, Verilog y ensamblador RISC-V.
 
-## Detalles
+## Inteligencia artificial y ML
 
-Un segundo apartado de muestra para validar la longitud, la jerarquía y las anclas del panel.
+- **Frameworks generales:** PyTorch, TensorFlow y Keras.
+- **Ecosistema Apple:** MLX, CoreML, CreateML y conversión de modelos a CoreML.
+
+## Desarrollo de aplicaciones y videojuegos
+
+- **Apple:** Xcode, SwiftUI, MapKit, CryptoKit, SwiftData y SwiftTesting.
+- **Android y multiplataforma:** Android Studio, ADB, Jetpack Compose y Flutter.
+- **Web:** JavaScript, TypeScript, HTML, CSS y frameworks basados en Node.js y React.
+- **Videojuegos:** Unity y Godot.
+
+## Nube y ecosistema Microsoft
+
+- **Nube y hosting:** Firebase, Supabase, AWS y Vercel.
+- **Microsoft:** Visual Studio, VS Code, .NET, paquetería Microsoft 365 / Copilot y Power Suite (Power BI, Power Apps, entre otras).
+
+## Herramientas, sistemas y hardware
+
+- **Entorno de desarrollo:** Git, GitHub, IDEs de JetBrains y sistemas operativos Unix/Linux, Windows, macOS e iOS.
+- **Hardware y sistemas embebidos:** RARS (RISC-V Assembler and Runtime Simulator), Intel Quartus, Arduino IDE y PlatformIO para Arduino, Raspberry Pi y placas ESP32.

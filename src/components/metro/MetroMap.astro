@@ -63,94 +63,145 @@ const dimRules = lines
       <rect class="map-bg" x="-1500" y="-1500" width="4000" height="4000" fill={`url(#grid-${lang})`}></rect>
 
       <g class="tracks" aria-hidden="true">
-        {lines.map((l) => <path class="track" data-line={l.id} d={pathD(l.path)} style={`--c:var(--${l.id}-stroke)`} />)}
+        {
+          lines.map((l) => (
+            <path
+              class:list={['track', { 'is-unpublished': !l.published }]}
+              data-line={l.id}
+              data-published={l.published ? undefined : 'false'}
+              d={pathD(l.path)}
+              style={`--c:var(--${l.published ? `${l.id}-stroke` : 'unpublished-stroke'})`}
+            />
+          ))
+        }
       </g>
 
       <g class="trains" aria-hidden="true" data-trains-layer>
         {
-          lines.flatMap((l) => {
-            const schedule = scheduleFor(l);
-            return TRAIN_PHASES.map((phase) => (
-              <g class="train" data-line={l.id} data-phase={phase} style={`--tf:var(--${l.id}-train);--tb:var(--${l.id}-train-border)`}>
-                {trainCars(l, 0, phase, schedule, g).map((p) => (
-                  <g class="car" transform={`translate(${fmt(p.x)} ${fmt(p.y)}) rotate(${fmt(p.angle)})`}>
-                    <rect class="car-body" x="-8.5" y="-3" width="17" height="6" rx="2" />
-                  </g>
-                ))}
-              </g>
-            ));
-          })
+          lines
+            .filter((l) => l.published)
+            .flatMap((l) => {
+              const schedule = scheduleFor(l);
+              return TRAIN_PHASES.map((phase) => (
+                <g class="train" data-line={l.id} data-phase={phase} style={`--tf:var(--${l.id}-train);--tb:var(--${l.id}-train-border)`}>
+                  {trainCars(l, 0, phase, schedule, g).map((p) => (
+                    <g class="car" transform={`translate(${fmt(p.x)} ${fmt(p.y)}) rotate(${fmt(p.angle)})`}>
+                      <rect class="car-body" x="-8.5" y="-3" width="17" height="6" rx="2" />
+                    </g>
+                  ))}
+                </g>
+              ));
+            })
         }
       </g>
 
       <g class="nodes">
         {
-          lines.map((l) => (
-            <g class="line-group" data-line={l.id} style={`--c:var(--${l.id}-stroke)`}>
-              <a class="track-link" href={lineUrl(lang, l.id)} aria-label={t.lineLabel(l.num, l.name[lang])} data-line-link={l.id}>
-                <path class="track-hit" d={pathD(l.path)} />
-              </a>
-              <g data-stop-central={l.id} display={l.id === focusLine ? undefined : 'none'}>
-                <a class="stop-central" href={homeUrl(lang)} aria-label={t.central} data-line={l.id} data-stop>
-                  <g transform={`translate(${central.x} ${central.y})`}>
-                    <g class="fx"><circle class="focus-ring" r="20" /></g>
-                  </g>
+          lines.map((l) =>
+            l.published ? (
+              <g class="line-group" data-line={l.id} style={`--c:var(--${l.id}-stroke)`}>
+                <a class="track-link" href={lineUrl(lang, l.id)} aria-label={t.lineLabel(l.num, l.name[lang])} data-line-link={l.id}>
+                  <path class="track-hit" d={pathD(l.path)} />
                 </a>
-              </g>
-              {l.stations.map((s, i) => {
-                const lbl = stationLabel(s.side);
-                return (
-                  <a
-                    class:list={['stn', { 'is-current': s.id === focusStation }]}
-                    href={stationUrl(lang, s.id)}
-                    aria-label={t.stationLabel(l.name[lang], s.name[lang], i + 1, l.stations.length)}
-                    aria-current={s.id === focusStation ? 'page' : undefined}
-                    tabindex={stopTab(l.id)}
-                    data-line={l.id}
-                    data-station={s.id}
-                    data-stop
-                  >
-                    <g transform={`translate(${s.x} ${s.y})`}>
-                      <g class="hitg"><circle class="hit" r="20" /></g>
-                      <g class="fx">
-                        
-                        <circle class="halo" r="15" />
-                        <circle class="focus-ring" r="12" />
-                        <circle class="dot" r="6" />
-                      </g>
-                      <g class="lbl">
-                        <text x={lbl.x} y={lbl.y} text-anchor={lbl.anchor}>{s.name[lang]}</text>
-                      </g>
+                <g data-stop-central={l.id} display={l.id === focusLine ? undefined : 'none'}>
+                  <a class="stop-central" href={homeUrl(lang)} aria-label={t.central} data-line={l.id} data-stop>
+                    <g transform={`translate(${central.x} ${central.y})`}>
+                      <g class="fx"><circle class="focus-ring" r="20" /></g>
                     </g>
                   </a>
-                );
-              })}
-              {(() => {
-                const pos = terminalLabel(l.term.side, l.name[lang], l.terminal[lang]);
-                return (
-                  <a class="term" href={lineUrl(lang, l.id)} tabindex={stopTab(l.id)} data-line={l.id} data-stop>
-                    <g transform={`translate(${l.term.x} ${l.term.y})`}>
-                      <g class="hitg"><circle class="hit" r="22" /></g>
-                      <g class="fx">
-                        
-                        <circle class="focus-ring" r="14" />
-                        <circle class="term-outer" r="8.5" />
-                        <circle class="term-inner" r="4" />
+                </g>
+                {l.stations.map((s, i) => {
+                  const lbl = stationLabel(s.side);
+                  return (
+                    <a
+                      class:list={['stn', { 'is-current': s.id === focusStation }]}
+                      href={stationUrl(lang, s.id)}
+                      aria-label={t.stationLabel(l.name[lang], s.name[lang], i + 1, l.stations.length)}
+                      aria-current={s.id === focusStation ? 'page' : undefined}
+                      tabindex={stopTab(l.id)}
+                      data-line={l.id}
+                      data-station={s.id}
+                      data-stop
+                    >
+                      <g transform={`translate(${s.x} ${s.y})`}>
+                        <g class="hitg"><circle class="hit" r="20" /></g>
+                        <g class="fx">
+                          <circle class="halo" r="15" />
+                          <circle class="focus-ring" r="12" />
+                          <circle class="dot" r="6" />
+                        </g>
+                        <g class="lbl">
+                          <text x={lbl.x} y={lbl.y} text-anchor={lbl.anchor}>{s.name[lang]}</text>
+                        </g>
                       </g>
-                      <g class="lbl">
-                        <g transform={`translate(${fmt(pos.x)} ${fmt(pos.y)})`}>
-                          <rect class="term-chip" width="30" height="20" rx="4" style={`fill:var(--${l.id})`} />
-                          <text class="term-chip-text" x="15" y="14" text-anchor="middle" style={`fill:var(--${l.id}-chip-text)`}>{l.id}</text>
-                          <text class="term-name" x="36" y="14.5">{l.name[lang]}</text>
-                          <text class="term-sub" x="36" y="31">{l.terminal[lang]}</text>
+                    </a>
+                  );
+                })}
+                {(() => {
+                  const pos = terminalLabel(l.term.side, l.name[lang], l.terminal[lang]);
+                  return (
+                    <a class="term" href={lineUrl(lang, l.id)} tabindex={stopTab(l.id)} data-line={l.id} data-stop>
+                      <g transform={`translate(${l.term.x} ${l.term.y})`}>
+                        <g class="hitg"><circle class="hit" r="22" /></g>
+                        <g class="fx">
+                          <circle class="focus-ring" r="14" />
+                          <circle class="term-outer" r="8.5" />
+                          <circle class="term-inner" r="4" />
+                        </g>
+                        <g class="lbl">
+                          <g transform={`translate(${fmt(pos.x)} ${fmt(pos.y)})`}>
+                            <rect class="term-chip" width="30" height="20" rx="4" style={`fill:var(--${l.id})`} />
+                            <text class="term-chip-text" x="15" y="14" text-anchor="middle" style={`fill:var(--${l.id}-chip-text)`}>{l.id}</text>
+                            <text class="term-name" x="36" y="14.5">{l.name[lang]}</text>
+                            <text class="term-sub" x="36" y="31">{l.terminal[lang]}</text>
+                          </g>
+                        </g>
+                      </g>
+                    </a>
+                  );
+                })()}
+              </g>
+            ) : (
+              <g class="line-group is-unpublished" data-line={l.id} data-published="false" style="--c:var(--unpublished-stroke)" aria-hidden="true">
+                {l.stations.map((s) => {
+                  const lbl = stationLabel(s.side);
+                  return (
+                    <g class="stn is-unpublished" data-line={l.id} data-station={s.id}>
+                      <g transform={`translate(${s.x} ${s.y})`}>
+                        <g class="fx">
+                          <circle class="dot" r="6" />
+                        </g>
+                        <g class="lbl">
+                          <text x={lbl.x} y={lbl.y} text-anchor={lbl.anchor}>{s.name[lang]}</text>
                         </g>
                       </g>
                     </g>
-                  </a>
-                );
-              })()}
-            </g>
-          ))
+                  );
+                })}
+                {(() => {
+                  const pos = terminalLabel(l.term.side, l.name[lang], t.comingSoon);
+                  return (
+                    <g class="term is-unpublished" data-line={l.id}>
+                      <g transform={`translate(${l.term.x} ${l.term.y})`}>
+                        <g class="fx">
+                          <circle class="term-outer" r="8.5" />
+                          <circle class="term-inner" r="4" />
+                        </g>
+                        <g class="lbl">
+                          <g transform={`translate(${fmt(pos.x)} ${fmt(pos.y)})`}>
+                            <rect class="term-chip" width="30" height="20" rx="4" style="fill:var(--unpublished)" />
+                            <text class="term-chip-text" x="15" y="14" text-anchor="middle" style="fill:var(--unpublished-chip-text)">{l.id}</text>
+                            <text class="term-name" x="36" y="14.5">{l.name[lang]}</text>
+                            <text class="term-sub" x="36" y="31">{t.comingSoon}</text>
+                          </g>
+                        </g>
+                      </g>
+                    </g>
+                  );
+                })()}
+              </g>
+            ),
+          )
         }
 
         <a class="central" href={homeUrl(lang)} tabindex="-1">
@@ -169,7 +220,7 @@ const dimRules = lines
                       class="central-arc"
                       data-line={l.id}
                       d={`M${fmt(Math.cos(a0) * r)} ${fmt(Math.sin(a0) * r)} A${r} ${r} 0 0 1 ${fmt(Math.cos(a1) * r)} ${fmt(Math.sin(a1) * r)}`}
-                      style={`--c:var(--${l.id}-stroke)`}
+                      style={`--c:var(--${l.published ? `${l.id}-stroke` : 'unpublished-stroke'})`}
                     />
                   );
                 })
@@ -307,6 +358,17 @@ const dimRules = lines
   .central,
   .track-link {
     cursor: pointer;
+  }
+
+  .is-unpublished,
+  .stn.is-unpublished,
+  .term.is-unpublished {
+    pointer-events: none;
+    cursor: default;
+  }
+
+  .line-group.is-unpublished .lbl {
+    opacity: 0.72;
   }
 
   .stn:focus,

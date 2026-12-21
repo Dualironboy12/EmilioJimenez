@@ -33,8 +33,8 @@ export function startTrains(map: HTMLElement, svg: SVGSVGElement): void {
   function draw() {
     const g = Number(svg.style.getPropertyValue('--g')) || 1;
     for (const train of trains) {
-      const { d, side } = trainState(t, train.schedule, train.phase, g);
-      const poses = carPoses(train.path, d, g, side);
+      const { d, side, crossover } = trainState(t, train.schedule, train.phase, g);
+      const poses = carPoses(train.path, d, g, side, crossover);
       poses.forEach((p, i) => {
         train.cars[i]?.setAttribute('transform', `translate(${p.x.toFixed(2)} ${p.y.toFixed(2)}) rotate(${p.angle.toFixed(1)})`);
       });

@@ -25,14 +25,25 @@ const t = UI[lang];
       {
         NETWORK.lines.map((l) => (
           <li>
-            <a class="legend-row" href={lineUrl(lang, l.id)} data-legend-line={l.id}>
-              <Chip lineId={l.id} />
-              <span class="legend-text">
-                <span class="legend-name">{l.name[lang]}</span>
-                <span class="legend-desc">{l.desc[lang]}</span>
-              </span>
-              <span class="chev" aria-hidden="true">›</span>
-            </a>
+            {l.published ? (
+              <a class="legend-row" href={lineUrl(lang, l.id)} data-legend-line={l.id}>
+                <Chip lineId={l.id} />
+                <span class="legend-text">
+                  <span class="legend-name">{l.name[lang]}</span>
+                  <span class="legend-desc">{l.desc[lang]}</span>
+                </span>
+                <span class="chev" aria-hidden="true">›</span>
+              </a>
+            ) : (
+              <div class="legend-row is-unpublished" aria-disabled="true" data-legend-line={l.id} data-published="false">
+                <Chip lineId={l.id} muted />
+                <span class="legend-text">
+                  <span class="legend-name">{l.name[lang]}</span>
+                  <span class="legend-desc">{l.desc[lang]}</span>
+                </span>
+                <span class="soon-badge">{t.comingSoon}</span>
+              </div>
+            )}
           </li>
         ))
       }
@@ -121,6 +132,27 @@ const t = UI[lang];
 
   .legend-row:active {
     background: var(--border);
+  }
+
+  .legend-row.is-unpublished {
+    cursor: default;
+    opacity: 0.72;
+  }
+
+  .legend-row.is-unpublished:hover,
+  .legend-row.is-unpublished:active {
+    background: transparent;
+  }
+
+  .soon-badge {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
   }
 
   .legend-text {

@@ -41,13 +41,13 @@ test('la preferencia manual gana al sistema y persiste', async ({ page }) => {
 
   // La navegación con ClientRouter conserva el tema.
   await openLegend(page);
-  await page.locator('.legend').getByRole('link', { name: /Contacto/ }).click();
-  await expect(page).toHaveURL('/EmilioJimenez/es/contacto/');
+  await page.locator('.legend').getByRole('link', { name: /Sobre mí/ }).click();
+  await expect(page).toHaveURL('/EmilioJimenez/es/sobre-mi/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 
   // El cambio de idioma recarga la página y también lo conserva.
   await page.getByRole('link', { name: 'English' }).click();
-  await expect(page).toHaveURL('/EmilioJimenez/en/contact/');
+  await expect(page).toHaveURL('/EmilioJimenez/en/about/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await expect(page.locator('[data-theme-toggle]')).toHaveAccessibleName('Light theme');
 });

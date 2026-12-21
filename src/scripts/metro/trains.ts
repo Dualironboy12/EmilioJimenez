@@ -14,6 +14,8 @@ export const TRAIN_PHASES = [0.06, 0.31, 0.56, 0.81] as const;
 export const END_MARGIN = CAR_LENGTH + CAR_GAP + 8;
 /** Desplazamiento lateral de cada sentido respecto al eje de la vía (a tamaño 1); cada sentido va de un lado. */
 export const LANE_OFFSET = 3;
+/** Longitud objetivo del desvío de cambio de vía al salir de un extremo (a tamaño 1). */
+export const CROSSOVER_LENGTH = 24;
 
 export interface Leg {
   /** Inicio del tramo dentro del periodo, en segundos. */
@@ -33,11 +35,26 @@ export interface Schedule {
   length: number;
 }
 
+export interface Crossover {
+  /** Distancia sobre el trazado donde comienza el desvío (posición del primer vagón al salir). */
+  start: number;
+  /** Largo del desvío a lo largo del trazado. */
+  length: number;
+  /** Sentido del avance (+1 desde Central, -1 desde terminal). */
+  dir: number;
+  /** Carril de origen antes del desvío. */
+  fromSide: number;
+  /** Carril de destino después del desvío. */
+  toSide: number;
+}
+
 export interface TrainState {
   /** Distancia del centro del tren a lo largo del trazado. */
   d: number;
-  /** Carril: 1 de ida (hacia la terminal), -1 de vuelta; entre ambos mientras cambia de vía en un extremo. */
+  /** Carril del centro del tren: 1 de ida (hacia la terminal), -1 de vuelta; entre ambos durante un desvío. */
   side: number;
+  /** Desvío activo si el tren acaba de salir de la Central o de la terminal. */
+  crossover?: Crossover;
 }
 
 interface RouteLine {
@@ -100,7 +117,18 @@ export function reachEnds(d: number, schedule: Schedule, g: number): number {
   return d;
 }
 
-/** Posición y carril del tren; en los extremos cambia de carril durante la parada, antes de salir de vuelta. */
+function sideAt(along: number, fallbackSide: number, crossover?: Crossover): { side: number; dSideDs: number } {
+  if (!crossover) return { side: fallbackSide, dSideDs: 0 };
+  const raw = ((along - crossover.start) * crossover.dir) / crossover.length;
+  if (raw <= 0) return { side: crossover.fromSide, dSideDs: 0 };
+  if (raw >= 1) return { side: crossover.toSide, dSideDs: 0 };
+  const delta = crossover.toSide - crossover.fromSide;
+  const side = crossover.fromSide + delta * easeInOutSine(raw);
+  const dSideDs = (delta * (Math.PI / 2) * Math.sin(Math.PI * raw) * crossover.dir) / crossover.length;
+  return { side, dSideDs };
+}
+
+/** Posición, carril y desvío del tren; en los extremos cambia de vía al salir, no durante la parada. */
 export function trainState(t: number, schedule: Schedule, phase: number, g = 1): TrainState {
   const { legs, period } = schedule;
   if (legs.length === 0) return { d: reachEnds(schedule.stops[0] ?? 0, schedule, g), side: 1 };
@@ -111,34 +139,57 @@ export function trainState(t: number, schedule: Schedule, phase: number, g = 1):
     i = k;
   }
   const leg = legs[i]!;
+  const prev = legs[(i - 1 + legs.length) % legs.length]!;
   const dir = Math.sign(leg.to - leg.from) || 1;
+  const prevDir = Math.sign(prev.to - prev.from) || 1;
   const local = u - leg.t0;
-  if (local < leg.travel) {
-    return { d: reachEnds(leg.from + (leg.to - leg.from) * easeInOutSine(local / leg.travel), schedule, g), side: dir };
+
+  if (local >= leg.travel) {
+    return { d: reachEnds(leg.to, schedule, g), side: dir };
   }
-  const next = legs[(i + 1) % legs.length]!;
-  const nextDir = Math.sign(next.to - next.from) || 1;
-  const dwellEnd = i + 1 < legs.length ? next.t0 : period;
-  const k = nextDir === dir ? 0 : easeInOutSine(Math.min(1, (local - leg.travel) / Math.max(1e-6, dwellEnd - leg.t0 - leg.travel)));
-  return { d: reachEnds(leg.to, schedule, g), side: dir + (nextDir - dir) * k };
+
+  const d = reachEnds(leg.from + (leg.to - leg.from) * easeInOutSine(local / leg.travel), schedule, g);
+  if (prevDir !== dir) {
+    const off = ((CAR_LENGTH + CAR_GAP) / 2) * g;
+    const fromD = reachEnds(leg.from, schedule, g);
+    const toD = reachEnds(leg.to, schedule, g);
+    const avail = Math.max(8 * g, Math.abs(toD - fromD) - 2 * off - 4 * g);
+    const crossover: Crossover = {
+      start: fromD + dir * off,
+      length: Math.min(CROSSOVER_LENGTH * g, avail),
+      dir,
+      fromSide: prevDir,
+      toSide: dir,
+    };
+    return { d, side: sideAt(d, dir, crossover).side, crossover };
+  }
+  return { d, side: dir };
 }
 
 /**
  * Posición de los dos vagones, uno a cada lado del centro del tren, siguiendo las curvas del trazado.
+ * Si hay un desvío activo, cada vagón cambia de carril por separado al pasar por el tramo de cambio.
  * `g` es el factor con el que se dibujan los vagones (`--g`); la separación y el carril escalan igual.
  */
-export function carPoses(path: readonly Pt[], d: number, g = 1, side = 0): [Pose, Pose] {
+export function carPoses(path: readonly Pt[], d: number, g = 1, side = 0, crossover?: Crossover): [Pose, Pose] {
   const off = ((CAR_LENGTH + CAR_GAP) / 2) * g;
-  const lane = LANE_OFFSET * g * side;
-  const shift = (p: Pose): Pose => {
-    if (!lane) return p;
+  const place = (along: number): Pose => {
+    const p = poseAt(path, along);
+    const { side: carSide, dSideDs } = sideAt(along, side, crossover);
+    const lane = LANE_OFFSET * g * carSide;
+    if (!lane && !dSideDs) return p;
     const a = (p.angle * Math.PI) / 180;
-    return { ...p, x: p.x - Math.sin(a) * lane, y: p.y + Math.cos(a) * lane };
+    const yaw = dSideDs ? (Math.atan2(LANE_OFFSET * g * dSideDs, 1) * 180) / Math.PI : 0;
+    return {
+      x: p.x - Math.sin(a) * lane,
+      y: p.y + Math.cos(a) * lane,
+      angle: p.angle + yaw,
+    };
   };
-  return [shift(poseAt(path, d - off)), shift(poseAt(path, d + off))];
+  return [place(d - off), place(d + off)];
 }
 
 export function trainCars(line: RouteLine, t: number, phase: number, schedule = scheduleFor(line), g = 1): [Pose, Pose] {
-  const { d, side } = trainState(t, schedule, phase, g);
-  return carPoses(line.path, d, g, side);
+  const { d, side, crossover } = trainState(t, schedule, phase, g);
+  return carPoses(line.path, d, g, side, crossover);
 }
