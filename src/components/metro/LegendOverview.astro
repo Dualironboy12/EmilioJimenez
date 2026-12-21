@@ -188,7 +188,15 @@ const t = UI[lang];
 
   @media (max-width: 760px) {
     .legend {
-      padding: 4px 12px;
+      padding: 4px 12px max(4px, env(safe-area-inset-bottom));
+    }
+
+    :global(html:not(.no-js)) .legend:not([data-open]) {
+      position: sticky;
+      bottom: 0;
+      z-index: 3;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
     }
 
     .legend[data-open] {
