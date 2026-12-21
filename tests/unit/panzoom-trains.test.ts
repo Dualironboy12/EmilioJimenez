@@ -180,8 +180,8 @@ describe('trenes', () => {
     expect(schedule.period).toBeCloseTo(travel + schedule.legs.length * DWELL_S);
   });
 
-  it('los tres trenes de una línea van desfasados', () => {
-    expect(TRAIN_PHASES).toHaveLength(3);
+  it('los cuatro trenes de una línea van desfasados', () => {
+    expect(TRAIN_PHASES).toHaveLength(4);
     const { schedule } = schedules[2]!;
     const ds = TRAIN_PHASES.map((p) => trainDistance(0, schedule, p));
     for (let i = 0; i < ds.length; i++) {

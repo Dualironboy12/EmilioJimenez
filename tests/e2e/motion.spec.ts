@@ -68,7 +68,7 @@ test('los trenes no interceptan clics y están ocultos a lectores de pantalla', 
   const trains = page.locator('[data-trains-layer]');
   await expect(trains).toHaveAttribute('aria-hidden', 'true');
   await expect(page.locator('.train').first()).toHaveCSS('pointer-events', 'none');
-  await expect(page.locator('.train')).toHaveCount(18);
+  await expect(page.locator('.train')).toHaveCount(24);
 });
 
 test.describe('movimiento reducido', () => {

@@ -8,8 +8,8 @@ export const TRAIN_SPEED = 38;
 export const DWELL_S = 2;
 /** Los tramos aceleran y frenan, así que duran más que a velocidad constante. */
 export const LEG_SLOWDOWN = 1.25;
-/** Fases de los tres trenes de cada línea, repartidos a lo largo del recorrido. */
-export const TRAIN_PHASES = [0.08, 0.41, 0.74] as const;
+/** Fases de los cuatro trenes de cada línea, repartidos a lo largo del recorrido. */
+export const TRAIN_PHASES = [0.06, 0.31, 0.56, 0.81] as const;
 /** Margen en los extremos para que los vagones no se monten en la Central ni en la terminal (a tamaño 1). */
 export const END_MARGIN = CAR_LENGTH + CAR_GAP + 8;
 /** Desplazamiento lateral de cada sentido respecto al eje de la vía (a tamaño 1); cada sentido va de un lado. */
