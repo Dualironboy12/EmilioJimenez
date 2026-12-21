@@ -2,10 +2,13 @@ import { NETWORK, findStation } from '../../data/metro';
 import { HINT_KEY, prefersReducedMotion, read, write } from '../prefs';
 import {
   cameraFor,
+  clampCenter,
   clampView,
   easeInOutCubic,
+  easeOutCubic,
   geometryFactor,
   lerpView,
+  limitFactor,
   limitsFor,
   overviewView,
   pan,
@@ -17,14 +20,26 @@ import {
   type Size,
   type View,
 } from './camera';
-import { STEP_ZOOM, exceedsThreshold, keyAction, pinchFactor, wheelFactor, type MapAction } from './panzoom';
+import {
+  RUBBER_LIMIT,
+  SETTLE_MS,
+  STEP_ZOOM,
+  WHEEL_IDLE_MS,
+  exceedsThreshold,
+  keyAction,
+  pinchFactor,
+  rubberScale,
+  wheelFactor,
+  type MapAction,
+} from './panzoom';
 import { startTrains } from './trains-controller';
 
 const MOBILE_QUERY = '(max-width: 760px)';
 const PANEL_GAP = 24;
 const ROUTE_MS = 520;
 const STEP_MS = 220;
-const FAR_SCALE = 0.55;
+/** Distancia mínima en px entre una parada enfocada y el borde del área libre. */
+const FOCUS_MARGIN = 48;
 
 interface Controller {
   sync(animate: boolean): void;
@@ -38,6 +53,10 @@ function capture(el: HTMLElement, pointerId: number) {
   } catch {
     // El puntero ya no está activo (por ejemplo, se soltó entre eventos); el arrastre sigue sin captura.
   }
+}
+
+function lineLink(stop: SVGAElement): SVGAElement | null {
+  return stop.ownerSVGElement?.querySelector<SVGAElement>(`[data-line-link="${stop.dataset['line']}"]`) ?? null;
 }
 
 function readFocus(): Focus | null {
@@ -109,7 +128,6 @@ function createController(map: HTMLElement): Controller {
       appliedScale = scale;
       svg.style.setProperty('--k', (1 / s).toFixed(4));
       svg.style.setProperty('--g', geometryFactor(s).toFixed(4));
-      map.dataset['zoom'] = s < FAR_SCALE ? 'far' : 'near';
       map.dataset['scale'] = scale;
     }
     if (limits) {
@@ -128,7 +146,7 @@ function createController(map: HTMLElement): Controller {
     map.removeAttribute('data-animating');
   }
 
-  function animateTo(target: View, ms: number) {
+  function animateTo(target: View, ms: number, ease = easeInOutCubic) {
     stop();
     if (ms <= 0 || prefersReducedMotion()) {
       apply(target);
@@ -139,7 +157,7 @@ function createController(map: HTMLElement): Controller {
     map.dataset['animating'] = 'true';
     const tick = (now: number) => {
       const t = Math.min(1, (now - start) / ms);
-      apply(lerpView(from, target, easeInOutCubic(t)));
+      apply(lerpView(from, target, ease(t)));
       if (t < 1) anim = requestAnimationFrame(tick);
       else stop();
     };
@@ -162,13 +180,45 @@ function createController(map: HTMLElement): Controller {
     return [insets.l + (size.w - insets.l - insets.r) / 2, insets.t + (size.h - insets.t - insets.b) / 2];
   }
 
+  /** Zoom anclado en (px, py) que se detiene en el límite sin desplazar el mapa. */
+  function zoomWithin(from: View, factor: number, px: number, py: number): View {
+    if (!limits) return zoomAt(from, factor, px, py, size);
+    return clampCenter(zoomAt(from, limitFactor(scaleOf(from, size), factor, limits), px, py, size), size, limits, insets);
+  }
+
+  // Rueda y pellizco: más allá de los límites el zoom cede con resistencia y luego regresa.
+  let gesture: { raw: number; anchor: { x: number; y: number } } | null = null;
+  let wheelTimer = 0;
+
+  function gestureZoom(from: View, factor: number, px: number, py: number): View {
+    if (!limits || prefersReducedMotion()) return zoomWithin(from, factor, px, py);
+    const s = scaleOf(from, size);
+    if (!gesture) gesture = { raw: s, anchor: { x: px, y: py } };
+    // Sin tope, revertir un exceso grande tardaría en notarse.
+    const slack = Math.exp(RUBBER_LIMIT * 4);
+    gesture.raw = Math.min(limits.maxScale * slack, Math.max(limits.minScale / slack, gesture.raw * factor));
+    gesture.anchor = { x: px, y: py };
+    const shown = rubberScale(gesture.raw, limits.minScale, limits.maxScale);
+    return clampCenter(zoomAt(from, shown / s, px, py, size), size, limits, insets);
+  }
+
+  function settle() {
+    clearTimeout(wheelTimer);
+    const g = gesture;
+    gesture = null;
+    if (!g || !limits) return;
+    const factor = limitFactor(scaleOf(view, size), 1, limits);
+    if (Math.abs(factor - 1) < 1e-4) return;
+    animateTo(zoomWithin(view, factor, g.anchor.x, g.anchor.y), SETTLE_MS, easeOutCubic);
+  }
+
   function run(action: MapAction, ms: number) {
     userMoved();
     if (action.type === 'fit') {
       animateTo(overviewView(NETWORK, size, insets, mobile), ms);
     } else if (action.type === 'zoom') {
       const [px, py] = centerPoint();
-      animateTo(clamp(zoomAt(view, action.factor, px, py, size)), ms);
+      animateTo(zoomWithin(view, action.factor, px, py), ms);
     } else {
       animateTo(clamp(pan(view, action.dx, action.dy, size)), 0);
     }
@@ -186,6 +236,14 @@ function createController(map: HTMLElement): Controller {
       if (current) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     }
+
+    for (const a of map.querySelectorAll<SVGAElement>('[data-stop]')) {
+      if (a.dataset['line'] === focus.lineId) a.removeAttribute('tabindex');
+      else a.setAttribute('tabindex', '-1');
+    }
+    // Al volver a la portada desde la Central de una línea, el foco pasa a esa línea para seguir con Tab.
+    const active = document.activeElement;
+    if (active instanceof SVGAElement && active.matches('[data-stop][tabindex="-1"]')) lineLink(active)?.focus();
 
     if (!here || !hereOffset) return;
     let pos: { x: number; y: number; dy: number } | null = null;
@@ -219,7 +277,6 @@ function createController(map: HTMLElement): Controller {
   let start: { x: number; y: number } | null = null;
   let dragging = false;
   let suppressClick = false;
-  let pinchDistance = 0;
 
   const local = (e: PointerEvent | WheelEvent | MouseEvent) => {
     const r = viewport.getBoundingClientRect();
@@ -239,7 +296,6 @@ function createController(map: HTMLElement): Controller {
       dragging = false;
     } else if (pointers.size === 2) {
       dragging = true;
-      pinchDistance = pinchState().distance;
       for (const id of pointers.keys()) capture(viewport, id);
       map.classList.add('is-dragging');
       userMoved();
@@ -254,10 +310,8 @@ function createController(map: HTMLElement): Controller {
       const before = pinchState();
       pointers.set(e.pointerId, p);
       const after = pinchState();
-      let next = pan(view, after.mid.x - before.mid.x, after.mid.y - before.mid.y, size);
-      next = zoomAt(next, pinchFactor(pinchDistance, after.distance), after.mid.x, after.mid.y, size);
-      pinchDistance = after.distance;
-      apply(clamp(next));
+      const moved = pan(view, after.mid.x - before.mid.x, after.mid.y - before.mid.y, size);
+      apply(gestureZoom(moved, pinchFactor(before.distance, after.distance), after.mid.x, after.mid.y));
       return;
     }
     pointers.set(e.pointerId, p);
@@ -272,10 +326,10 @@ function createController(map: HTMLElement): Controller {
 
   const release = (e: PointerEvent) => {
     if (!pointers.delete(e.pointerId)) return;
+    if (pointers.size < 2 && gesture) settle();
     if (pointers.size === 1) {
       const [rest] = pointers.values();
       start = rest ?? null;
-      pinchDistance = 0;
     }
     if (pointers.size === 0) {
       if (dragging) {
@@ -309,7 +363,9 @@ function createController(map: HTMLElement): Controller {
       e.preventDefault();
       userMoved();
       const p = local(e);
-      apply(clamp(zoomAt(view, wheelFactor(e.deltaY, e.deltaMode), p.x, p.y, size)));
+      apply(gestureZoom(view, wheelFactor(e.deltaY, e.deltaMode), p.x, p.y));
+      clearTimeout(wheelTimer);
+      wheelTimer = window.setTimeout(settle, WHEEL_IDLE_MS);
     },
     { passive: false },
   );
@@ -318,15 +374,40 @@ function createController(map: HTMLElement): Controller {
     if ((e.target as Element).closest('a')) return;
     userMoved();
     const p = local(e);
-    animateTo(clamp(zoomAt(view, STEP_ZOOM, p.x, p.y, size)), STEP_MS);
+    animateTo(zoomWithin(view, STEP_ZOOM, p.x, p.y), STEP_MS);
   });
 
   viewport.addEventListener('keydown', (e) => {
     if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') {
+      const stop = (e.target as Element).closest<SVGAElement>('[data-stop]');
+      const link = stop && lineLink(stop);
+      if (link) {
+        e.preventDefault();
+        link.focus();
+      }
+      return;
+    }
     const action = keyAction(e.key);
     if (!action) return;
     e.preventDefault();
     run(action, STEP_MS);
+  });
+
+  // Una parada enfocada con Tab que queda fuera del encuadre (o bajo un panel) se trae a la vista.
+  viewport.addEventListener('focusin', (e) => {
+    const stop = (e.target as Element).closest<SVGAElement>('[data-stop]');
+    const fx = stop?.querySelector('.fx');
+    if (!fx || !limits) return;
+    const r = fx.getBoundingClientRect();
+    const v = viewport.getBoundingClientRect();
+    const x = r.left + r.width / 2 - v.left;
+    const y = r.top + r.height / 2 - v.top;
+    const m = FOCUS_MARGIN;
+    if (x >= insets.l + m && x <= size.w - insets.r - m && y >= insets.t + m && y <= size.h - insets.b - m) return;
+    const [cx, cy] = centerPoint();
+    followsRoute = false;
+    animateTo(clampCenter(pan(view, cx - x, cy - y, size), size, limits, insets), STEP_MS);
   });
 
   zoomIn?.addEventListener('click', () => run({ type: 'zoom', factor: STEP_ZOOM }, STEP_MS));

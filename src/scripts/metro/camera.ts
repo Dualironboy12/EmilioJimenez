@@ -1,5 +1,6 @@
 import type { Network } from '../../data/metro';
 import { boundsOf, type Bounds, type Pt } from './geometry';
+import { legibleScale } from './labels';
 
 /** Encuadre en coordenadas del mundo: es el `viewBox` del SVG. */
 export interface View {
@@ -36,6 +37,8 @@ export interface Focus {
 
 export const NO_INSETS: Insets = { l: 0, r: 0, t: 0, b: 0 };
 export const MAX_ZOOM = 3;
+/** Escala mínima absoluta; el zoom out máximo real sube hasta que ningún rótulo se encime (`legibleScale`). */
+export const LEGIBLE_SCALE = 0.55;
 
 export const scaleOf = (view: View, size: Size) => size.w / view.w;
 
@@ -83,7 +86,7 @@ export function pan(view: View, dx: number, dy: number, size: Size): View {
   return { ...view, x: view.x - dx / s, y: view.y - dy / s };
 }
 
-/** Aplica los límites de zoom y de desplazamiento. */
+/** Aplica los límites de zoom (conservando el centro) y de desplazamiento. */
 export function clampView(view: View, size: Size, limits: Limits, insets: Insets = NO_INSETS): View {
   const s = Math.min(limits.maxScale, Math.max(limits.minScale, scaleOf(view, size)));
   const [cx, cy] = centerOf(view, size, insets);
@@ -91,9 +94,24 @@ export function clampView(view: View, size: Size, limits: Limits, insets: Insets
   return viewAt(Math.min(b.x + b.w, Math.max(b.x, cx)), Math.min(b.y + b.h, Math.max(b.y, cy)), s, size, insets);
 }
 
+/** Solo acota el desplazamiento; la escala queda como está (útil durante el efecto liga). */
+export function clampCenter(view: View, size: Size, limits: Limits, insets: Insets = NO_INSETS): View {
+  const s = scaleOf(view, size);
+  const [cx, cy] = centerOf(view, size, insets);
+  const b = limits.bounds;
+  return viewAt(Math.min(b.x + b.w, Math.max(b.x, cx)), Math.min(b.y + b.h, Math.max(b.y, cy)), s, size, insets);
+}
+
+/** Factor de zoom que deja la escala `s * factor` dentro de los límites. */
+export function limitFactor(s: number, factor: number, limits: Limits): number {
+  return Math.min(limits.maxScale, Math.max(limits.minScale, s * factor)) / s;
+}
+
 export function lerpView(a: View, b: View, t: number): View {
   return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t };
 }
+
+export const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 
 export const easeInOutCubic = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -101,8 +119,16 @@ function networkPoints(network: Network): Pt[] {
   return [[network.central.x, network.central.y], ...network.lines.flatMap((l) => l.path)];
 }
 
+/**
+ * Red completa con margen; si así las etiquetas quedarían ilegibles, se queda en la escala legible
+ * centrada en la red y el resto se alcanza arrastrando.
+ */
 export function overviewView(network: Network, size: Size, insets: Insets, mobile: boolean): View {
-  return frame(boundsOf(networkPoints(network)), size, insets, mobile ? { x: 34, y: 30 } : { x: 150, y: 64 });
+  const b = boundsOf(networkPoints(network));
+  const view = frame(b, size, insets, mobile ? { x: 34, y: 30 } : { x: 150, y: 64 });
+  const legible = legibleScale(network, LEGIBLE_SCALE);
+  if (scaleOf(view, size) >= legible) return view;
+  return viewAt(b.x + b.w / 2, b.y + b.h / 2, legible, size, insets);
 }
 
 /** Encuadre automático de una ruta: red completa, una línea o el entorno de una estación. */
@@ -123,7 +149,7 @@ export function cameraFor(focus: Focus, network: Network, size: Size, insets: In
   return clampView(view, size, limits, insets);
 }
 
-/** Del encuadre completo (100%) a 300%, sin que el centro se aleje de la red. */
+/** De la vista general (nunca por debajo de la escala legible) a 300%, sin que el centro se aleje de la red. */
 export function limitsFor(network: Network, size: Size, insets: Insets, mobile: boolean): Limits {
   const minScale = scaleOf(overviewView(network, size, insets, mobile), size);
   const b = boundsOf(networkPoints(network));

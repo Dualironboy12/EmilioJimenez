@@ -40,6 +40,28 @@ export function wheelFactor(deltaY: number, deltaMode = 0): number {
   return Math.exp(-Math.max(-120, Math.min(120, px)) * 0.002);
 }
 
+/** Exceso máximo, en escala logarítmica, que permite el efecto liga (≈ ±20%). */
+export const RUBBER_LIMIT = 0.18;
+/** Pausa sin eventos de rueda que da por terminado el gesto. */
+export const WHEEL_IDLE_MS = 160;
+export const SETTLE_MS = 280;
+
+/**
+ * Escala mostrada para una escala pedida `raw`: igual dentro de los límites; fuera de ellos cede
+ * cada vez menos y nunca pasa de `RUBBER_LIMIT`, como una liga que se tensa.
+ */
+export function rubberScale(raw: number, min: number, max: number): number {
+  if (raw > max) {
+    const e = Math.log(raw / max);
+    return max * Math.exp((RUBBER_LIMIT * e) / (RUBBER_LIMIT + e));
+  }
+  if (raw < min) {
+    const e = Math.log(min / raw);
+    return min / Math.exp((RUBBER_LIMIT * e) / (RUBBER_LIMIT + e));
+  }
+  return raw;
+}
+
 export function pinchFactor(prevDistance: number, distance: number): number {
   return prevDistance > 0 ? distance / prevDistance : 1;
 }

@@ -81,7 +81,8 @@ export const UI: Record<Lang, UiStrings> = {
     lineLabel: (num, name) => `Línea ${num}: ${name}`,
     stationLabel: (line, station, i, n) => `${station}, estación ${i} de ${n} de ${line}`,
     map: 'Mapa de la red',
-    mapHelp: 'Arrastra para mover el mapa. Con el mapa enfocado: flechas para mover, más y menos para acercar, cero para encuadrar.',
+    mapHelp:
+      'Tab recorre las líneas; Enter abre una línea y entonces Tab recorre la Central y sus estaciones; Escape vuelve a la línea. Arrastra para mover el mapa. Con el mapa enfocado: flechas para mover, más y menos para acercar, cero para encuadrar.',
     zoomIn: 'Acercar',
     zoomOut: 'Alejar',
     zoomFit: 'Encuadrar mapa',
@@ -130,7 +131,8 @@ export const UI: Record<Lang, UiStrings> = {
     lineLabel: (num, name) => `Line ${num}: ${name}`,
     stationLabel: (line, station, i, n) => `${station}, station ${i} of ${n} on ${line}`,
     map: 'Network map',
-    mapHelp: 'Drag to move the map. With the map focused: arrow keys to move, plus and minus to zoom, zero to fit.',
+    mapHelp:
+      'Tab moves through the lines; Enter opens a line, and then Tab moves through Central Station and its stations; Escape returns to the line. Drag to move the map. With the map focused: arrow keys to move, plus and minus to zoom, zero to fit.',
     zoomIn: 'Zoom in',
     zoomOut: 'Zoom out',
     zoomFit: 'Fit map',

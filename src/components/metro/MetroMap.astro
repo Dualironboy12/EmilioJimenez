@@ -1,11 +1,12 @@
 ---
-import { NETWORK, findStation, type Side } from '../../data/metro';
+import { NETWORK, findStation } from '../../data/metro';
 import type { Lang } from '../../i18n/langs';
 import { UI } from '../../i18n/ui';
 import { homeUrl, lineUrl, stationUrl } from '../../lib/routes';
 import { geometryFactor, scaleOf, type View } from '../../scripts/metro/camera';
 import { pathD } from '../../scripts/metro/geometry';
-import { TRAIN_PHASES, trainCars } from '../../scripts/metro/trains';
+import { stationLabel, terminalLabel, textWidth } from '../../scripts/metro/labels';
+import { TRAIN_PHASES, scheduleFor, trainCars } from '../../scripts/metro/trains';
 import DragHint from './DragHint.astro';
 
 interface Props {
@@ -24,43 +25,15 @@ const k = 1 / scale;
 const g = geometryFactor(scale);
 const fmt = (n: number) => Number(n.toFixed(2));
 
-/** Ancho aproximado de un texto en px; solo se usa para alinear rótulos a la izquierda y la marca «Estás aquí». */
-const textWidth = (s: string, size: number) => s.length * size * 0.56;
-
-function stationLabel(side: Side) {
-  switch (side) {
-    case 'r':
-      return { x: 13, y: 4.5, anchor: 'start' };
-    case 'l':
-      return { x: -13, y: 4.5, anchor: 'end' };
-    case 't':
-      return { x: 0, y: -13, anchor: 'middle' };
-    case 'b':
-      return { x: 0, y: 22, anchor: 'middle' };
-  }
-}
-
-function terminalLabel(side: Side, name: string, sub: string) {
-  const w = 36 + Math.max(textWidth(name, 13), textWidth(sub, 11));
-  switch (side) {
-    case 't':
-      return { x: -w / 2, y: -52 };
-    case 'b':
-      return { x: -w / 2, y: 16 };
-    case 'r':
-      return { x: 16, y: -16 };
-    case 'l':
-      return { x: -16 - w, y: -16 };
-  }
-}
-
 const here = focusStation ? findStation(focusStation).station : undefined;
 const herePos = here ? { x: here.x, y: here.y, dy: -40 } : focusLine ? undefined : { x: central.x, y: central.y, dy: 24 };
 const hereW = textWidth(t.here, 11.5) + 22;
 
+/** Con Tab solo se recorren las líneas; las paradas de una línea entran al orden cuando esa línea está abierta. */
+const stopTab = (lineId: string) => (lineId === focusLine ? undefined : -1);
+
 const dimRules = lines
-  .map((l) => `.map[data-focus-line='${l.id}'] :is(.track,.train,.line-group,.central-arc):not([data-line='${l.id}']){opacity:.26}` +
-    `.map[data-zoom='far'][data-focus-line='${l.id}'] .stn[data-line='${l.id}'] .lbl{opacity:1;pointer-events:auto}`)
+  .map((l) => `.map[data-focus-line='${l.id}'] :is(.track,.train,.line-group,.central-arc):not([data-line='${l.id}']){opacity:.26}`)
   .join('');
 ---
 
@@ -70,7 +43,6 @@ const dimRules = lines
   data-lang={lang}
   data-focus-line={focusLine}
   data-focus-station={focusStation}
-  data-zoom={scale < 0.55 ? 'far' : 'near'}
   transition:persist={`map-${lang}`}
 >
   <div class="map-viewport" role="region" aria-label={t.map} aria-describedby={`map-help-${lang}`} tabindex="0" data-map-viewport>
@@ -96,17 +68,18 @@ const dimRules = lines
 
       <g class="trains" aria-hidden="true" data-trains-layer>
         {
-          lines.flatMap((l) =>
-            TRAIN_PHASES.map((phase) => (
+          lines.flatMap((l) => {
+            const schedule = scheduleFor(l);
+            return TRAIN_PHASES.map((phase) => (
               <g class="train" data-line={l.id} data-phase={phase} style={`--tf:var(--${l.id}-train);--tb:var(--${l.id}-train-border)`}>
-                {trainCars(l.path, 0, phase).map((p) => (
+                {trainCars(l, 0, phase, schedule).map((p) => (
                   <g class="car" transform={`translate(${fmt(p.x)} ${fmt(p.y)}) rotate(${fmt(p.angle)})`}>
                     <rect class="car-body" x="-8.5" y="-4" width="17" height="8" rx="2.5" />
                   </g>
                 ))}
               </g>
-            )),
-          )
+            ));
+          })
         }
       </g>
 
@@ -117,6 +90,11 @@ const dimRules = lines
               <a class="track-link" href={lineUrl(lang, l.id)} aria-label={t.lineLabel(l.num, l.name[lang])} data-line-link={l.id}>
                 <path class="track-hit" d={pathD(l.path)} />
               </a>
+              <a class="stop-central" href={homeUrl(lang)} aria-label={t.central} tabindex={stopTab(l.id)} data-line={l.id} data-stop>
+                <g transform={`translate(${central.x} ${central.y})`}>
+                  <g class="fx"><circle class="focus-ring" r="20" /></g>
+                </g>
+              </a>
               {l.stations.map((s, i) => {
                 const lbl = stationLabel(s.side);
                 return (
@@ -125,8 +103,10 @@ const dimRules = lines
                     href={stationUrl(lang, s.id)}
                     aria-label={t.stationLabel(l.name[lang], s.name[lang], i + 1, l.stations.length)}
                     aria-current={s.id === focusStation ? 'page' : undefined}
+                    tabindex={stopTab(l.id)}
                     data-line={l.id}
                     data-station={s.id}
+                    data-stop
                   >
                     <g transform={`translate(${s.x} ${s.y})`}>
                       <g class="hitg"><circle class="hit" r="20" /></g>
@@ -146,7 +126,7 @@ const dimRules = lines
               {(() => {
                 const pos = terminalLabel(l.term.side, l.name[lang], l.terminal[lang]);
                 return (
-                  <a class="term" href={lineUrl(lang, l.id)} data-line={l.id}>
+                  <a class="term" href={lineUrl(lang, l.id)} tabindex={stopTab(l.id)} data-line={l.id} data-stop>
                     <g transform={`translate(${l.term.x} ${l.term.y})`}>
                       <g class="hitg"><circle class="hit" r="22" /></g>
                       <g class="fx">
@@ -171,7 +151,7 @@ const dimRules = lines
           ))
         }
 
-        <a class="central" href={homeUrl(lang)}>
+        <a class="central" href={homeUrl(lang)} tabindex="-1">
           <g transform={`translate(${central.x} ${central.y})`}>
             <g class="hitg"><circle class="hit" r="24" /></g>
             <g class="fx">
@@ -329,8 +309,14 @@ const dimRules = lines
 
   .stn:focus,
   .term:focus,
-  .central:focus {
+  .central:focus,
+  .stop-central:focus {
     outline: none;
+  }
+
+  /* Solo existe para el teclado: con mouse o táctil se usa la Central dibujada. */
+  .stop-central {
+    pointer-events: none;
   }
 
   .hit {
@@ -357,7 +343,8 @@ const dimRules = lines
 
   .stn:focus-visible .focus-ring,
   .term:focus-visible .focus-ring,
-  .central:focus-visible .focus-ring {
+  .central:focus-visible .focus-ring,
+  .stop-central:focus-visible .focus-ring {
     opacity: 1;
   }
 
@@ -475,15 +462,6 @@ const dimRules = lines
 
   .map[data-focus-line] .central-arc {
     opacity: 0.3;
-  }
-
-  .map[data-zoom='far'] .stn .lbl,
-  .map[data-zoom='far'] .term-name,
-  .map[data-zoom='far'] .term-sub,
-  .map[data-zoom='far'] .central .lbl {
-    /* Ocultos solo a la vista: siguen dando nombre accesible a la terminal y a la Central. */
-    opacity: 0;
-    pointer-events: none;
   }
 
   .map-controls {
