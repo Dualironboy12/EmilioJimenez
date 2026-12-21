@@ -350,7 +350,11 @@ function createController(map: HTMLElement): Controller {
   };
   viewport.addEventListener('pointerup', release);
   viewport.addEventListener('pointercancel', release);
-  viewport.addEventListener('lostpointercapture', release);
+  // En pantallas táctiles el navegador da captura implícita al elemento hijo tocado; al transferirla al viewport,
+  // ese hijo dispara lostpointercapture que burbujea y no debe cortar el arrastre recién iniciado.
+  viewport.addEventListener('lostpointercapture', (e) => {
+    if (e.target === viewport) release(e);
+  });
 
   viewport.addEventListener(
     'click',

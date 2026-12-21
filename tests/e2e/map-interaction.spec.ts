@@ -208,6 +208,47 @@ test.describe('táctil', () => {
     await expect(page.locator('.legend')).not.toHaveCSS('touch-action', 'none');
   });
 
+  test('arrastrar con un dedo sigue moviendo el mapa aunque un hijo pierda captura implícita', async ({ page }) => {
+    await page.goto('/es/');
+    await mapReady(page);
+    const before = await viewBox(page);
+    const p = await mapPoint(page);
+    await page.evaluate(({ x, y }) => {
+      const bg = document.querySelector<SVGElement>('.map-bg')!;
+      const opts = { pointerId: 7, pointerType: 'touch', isPrimary: true, bubbles: true, cancelable: true };
+      bg.dispatchEvent(new PointerEvent('pointerdown', { ...opts, clientX: x, clientY: y }));
+      bg.dispatchEvent(new PointerEvent('pointermove', { ...opts, clientX: x - 10, clientY: y }));
+      // Simula el lostpointercapture que dispara el hijo cuando viewport toma la captura.
+      bg.dispatchEvent(new PointerEvent('lostpointercapture', { ...opts, clientX: x - 10, clientY: y }));
+      for (let i = 2; i <= 8; i++) {
+        bg.dispatchEvent(new PointerEvent('pointermove', { ...opts, clientX: x - 10 * i, clientY: y }));
+      }
+      bg.dispatchEvent(new PointerEvent('pointerup', { ...opts, clientX: x - 80, clientY: y }));
+    }, p);
+    const after = await viewBox(page);
+    expect(after[0]! - before[0]!).toBeGreaterThan(60);
+  });
+
+  test('la tabla de líneas empieza colapsada en móvil y se despliega al pulsarla', async ({ page }) => {
+    await page.goto('/es/');
+    await mapReady(page);
+    const toggle = page.locator('[data-legend-toggle]');
+    const body = page.locator('#legend-body');
+    await expect(toggle).toBeVisible();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(body).toBeHidden();
+    const mapHeight = (await page.locator('[data-map]').boundingBox())!.height;
+    expect(mapHeight).toBeGreaterThan(400);
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await expect(body).toBeVisible();
+
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(body).toBeHidden();
+  });
+
   test('un toque en una estación navega', async ({ page }) => {
     await page.goto('/es/educacion/');
     await mapReady(page);

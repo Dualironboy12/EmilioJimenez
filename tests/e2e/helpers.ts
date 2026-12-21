@@ -75,3 +75,11 @@ export async function syntheticDrag(page: Page, from: { x: number; y: number }, 
     { from, dx, dy, pointerType },
   );
 }
+
+/** En móvil la tabla de líneas empieza colapsada; la abre si el botón está visible. */
+export async function openLegend(page: Page) {
+  const toggle = page.locator('[data-legend-toggle]');
+  if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'false') {
+    await toggle.click();
+  }
+}

@@ -59,15 +59,15 @@ const view = cameraFor({ lineId: focusLine, stationId: focusStation }, NETWORK, 
       display: flex;
       flex-direction: column;
       height: auto;
-      min-height: 0;
+      min-height: calc(100dvh - var(--topbar-h));
     }
 
     .stage > :global(.map) {
       position: relative;
       inset: auto;
       order: -1;
-      height: 320px;
-      flex: none;
+      min-height: 320px;
+      flex: 1 0 320px;
       border-bottom: 1px solid var(--border);
     }
 

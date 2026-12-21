@@ -36,6 +36,17 @@ function setup() {
     });
   }
 
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-legend-toggle]')) {
+    button.addEventListener('click', () => {
+      const legend = button.closest<HTMLElement>('.legend');
+      if (!legend) return;
+      const open = !legend.hasAttribute('data-open');
+      if (open) legend.setAttribute('data-open', '');
+      else legend.removeAttribute('data-open');
+      button.setAttribute('aria-expanded', String(open));
+    });
+  }
+
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
     button.addEventListener('click', async () => {
       const value = button.dataset['copy'] ?? '';

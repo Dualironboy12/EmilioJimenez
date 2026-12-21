@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mapReady, mapScale, seedStorage } from './helpers';
+import { mapReady, mapScale, openLegend, seedStorage } from './helpers';
 
 const carTransform = (page: Page) => page.locator('.train[data-line="L3"] .car').first().getAttribute('transform');
 
@@ -99,6 +99,7 @@ test.describe('movimiento reducido', () => {
         attributeFilter: ['data-animating'],
       });
     });
+    await openLegend(page);
     await page.locator('.legend').getByRole('link', { name: /Blog/ }).click();
     await expect(page).toHaveURL('/es/blog/');
     const scale = await mapScale(page);
@@ -112,6 +113,7 @@ test('sin movimiento reducido la cámara se anima al navegar', async ({ page }) 
   await seedStorage(page);
   await page.goto('/es/');
   await mapReady(page);
+  await openLegend(page);
   await page.locator('.legend').getByRole('link', { name: /Blog/ }).click();
   await expect(page.locator('[data-map]')).toHaveAttribute('data-animating', 'true');
   await mapReady(page);

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { mapReady, seedStorage } from './helpers';
+import { mapReady, openLegend, seedStorage } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await seedStorage(page);
@@ -8,6 +8,7 @@ test.beforeEach(async ({ page }) => {
 test('encontrar una certificación desde la leyenda', async ({ page }) => {
   await page.goto('/es/');
   await mapReady(page);
+  await openLegend(page);
   await page.locator('.legend').getByRole('link', { name: /Educación/ }).click();
   await expect(page).toHaveURL('/es/educacion/');
   await expect(page.getByRole('heading', { level: 1, name: 'Educación' })).toBeVisible();
@@ -38,6 +39,7 @@ test('contactar: copiar el correo y abrir la app de correo', async ({ page, cont
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/es/');
   await mapReady(page);
+  await openLegend(page);
   await page.locator('.legend').getByRole('link', { name: /Contacto/ }).click();
   await page.locator('[data-index-station="correo"]').click();
   await expect(page).toHaveURL('/es/contacto/correo/');
@@ -64,6 +66,7 @@ test('volver de un artículo a su categoría', async ({ page }) => {
 test('las tareas también funcionan en inglés', async ({ page }) => {
   await page.goto('/en/');
   await mapReady(page);
+  await openLegend(page);
   await page.locator('.legend').getByRole('link', { name: /Education/ }).click();
   await page.locator('[data-index-station="certificaciones"]').click();
   await expect(page).toHaveURL('/en/education/certifications/');

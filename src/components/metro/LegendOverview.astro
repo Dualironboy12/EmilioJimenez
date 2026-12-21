@@ -15,28 +15,34 @@ const t = UI[lang];
 
 <aside class="panel legend" data-inset="left" aria-labelledby="legend-title">
   <h2 id="legend-title" class="legend-title">{t.lines}</h2>
-  <p class="legend-sub">{t.linesSub}</p>
-  <ul class="legend-list">
-    {
-      NETWORK.lines.map((l) => (
-        <li>
-          <a class="legend-row" href={lineUrl(lang, l.id)} data-legend-line={l.id}>
-            <Chip lineId={l.id} />
-            <span class="legend-text">
-              <span class="legend-name">{l.name[lang]}</span>
-              <span class="legend-desc">{l.desc[lang]}</span>
-            </span>
-            <span class="chev" aria-hidden="true">›</span>
-          </a>
-        </li>
-      ))
-    }
-  </ul>
-  <dl class="keys">
-    <div><dt><span class="sym sym-central" aria-hidden="true"></span></dt><dd>{t.keyCentral}</dd></div>
-    <div><dt><span class="sym sym-station" aria-hidden="true"></span></dt><dd>{t.keyStation}</dd></div>
-    <div><dt><span class="sym sym-terminal" aria-hidden="true"></span></dt><dd>{t.keyTerminal}</dd></div>
-  </dl>
+  <button type="button" class="legend-toggle" data-legend-toggle aria-expanded="false" aria-controls="legend-body">
+    <span class="legend-toggle-label">{t.lines}</span>
+    <svg class="legend-chevron" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+  </button>
+  <div id="legend-body" class="legend-body">
+    <p class="legend-sub">{t.linesSub}</p>
+    <ul class="legend-list">
+      {
+        NETWORK.lines.map((l) => (
+          <li>
+            <a class="legend-row" href={lineUrl(lang, l.id)} data-legend-line={l.id}>
+              <Chip lineId={l.id} />
+              <span class="legend-text">
+                <span class="legend-name">{l.name[lang]}</span>
+                <span class="legend-desc">{l.desc[lang]}</span>
+              </span>
+              <span class="chev" aria-hidden="true">›</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    <dl class="keys">
+      <div><dt><span class="sym sym-central" aria-hidden="true"></span></dt><dd>{t.keyCentral}</dd></div>
+      <div><dt><span class="sym sym-station" aria-hidden="true"></span></dt><dd>{t.keyStation}</dd></div>
+      <div><dt><span class="sym sym-terminal" aria-hidden="true"></span></dt><dd>{t.keyTerminal}</dd></div>
+    </dl>
+  </div>
 </aside>
 
 <style>
@@ -47,6 +53,39 @@ const t = UI[lang];
   .legend-title {
     padding: 0 8px;
     font-size: 20px;
+  }
+
+  .legend-toggle {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    padding: 8px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .legend-chevron {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 180ms ease;
+  }
+
+  .legend[data-open] .legend-chevron {
+    transform: rotate(180deg);
   }
 
   .legend-sub {
@@ -149,6 +188,26 @@ const t = UI[lang];
 
   @media (max-width: 760px) {
     .legend {
+      padding: 4px 12px;
+    }
+
+    .legend[data-open] {
+      padding: 4px 12px 12px;
+    }
+
+    :global(html:not(.no-js)) .legend-title {
+      display: none;
+    }
+
+    :global(html:not(.no-js)) .legend-toggle {
+      display: flex;
+    }
+
+    :global(html:not(.no-js)) .legend:not([data-open]) .legend-body {
+      display: none;
+    }
+
+    :global(html.no-js) .legend {
       padding: 20px 12px 12px;
     }
 

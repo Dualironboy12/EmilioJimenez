@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { builtRoutes, isMobile, mapReady, mapScale, seedStorage } from './helpers';
+import { builtRoutes, isMobile, mapReady, mapScale, openLegend, seedStorage } from './helpers';
 
 test.beforeEach(async ({ page }) => {
   await seedStorage(page);
@@ -24,6 +24,7 @@ test('Atrás y Adelante mantienen la cámara sincronizada', async ({ page }) => 
   await mapReady(page);
   const homeScale = await mapScale(page);
 
+  await openLegend(page);
   await page.locator('.legend').getByRole('link', { name: /Proyectos/ }).click();
   await expect(page).toHaveURL('/es/proyectos/');
   await mapReady(page);

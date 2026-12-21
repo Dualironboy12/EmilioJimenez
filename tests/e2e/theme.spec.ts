@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { seedStorage } from './helpers';
+import { openLegend, seedStorage } from './helpers';
 
 /** Registra el tema que tiene la página en el momento en que aparece el `<body>`, antes de pintar nada. */
 async function themeAtFirstPaint(page: Page) {
@@ -40,6 +40,7 @@ test('la preferencia manual gana al sistema y persiste', async ({ page }) => {
   expect(await firstTheme(page)).toBe('dark');
 
   // La navegación con ClientRouter conserva el tema.
+  await openLegend(page);
   await page.locator('.legend').getByRole('link', { name: /Contacto/ }).click();
   await expect(page).toHaveURL('/es/contacto/');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
