@@ -5,6 +5,7 @@ import ThemeInit from '../components/ThemeInit.astro';
 import Topbar, { type Crumb } from '../components/Topbar.astro';
 import { LANGS, type Lang } from '../i18n/langs';
 import { UI } from '../i18n/ui';
+import { BASE } from '../lib/routes';
 
 interface Props {
   lang: Lang;
@@ -37,7 +38,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#12161d" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href={`${BASE}/favicon.svg`} type="image/svg+xml" />
     <ThemeInit />
     <ClientRouter fallback="swap" />
   </head>

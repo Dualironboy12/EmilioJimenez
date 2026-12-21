@@ -5,7 +5,7 @@ const carTransform = (page: Page) => page.locator('.train[data-line="L3"] .car')
 
 test('los trenes avanzan y la pausa se recuerda entre visitas', async ({ page }) => {
   await seedStorage(page, { trains: 'running' });
-  await page.goto('/es/');
+  await page.goto('/EmilioJimenez/es/');
   const map = await mapReady(page);
   await expect(map).toHaveAttribute('data-trains', 'running');
   const t0 = await carTransform(page);
@@ -30,7 +30,7 @@ test('los trenes avanzan y la pausa se recuerda entre visitas', async ({ page })
 
 test('los trenes se detienen un momento en las paradas', async ({ page }) => {
   await seedStorage(page, { trains: 'running' });
-  await page.goto('/es/');
+  await page.goto('/EmilioJimenez/es/');
   await expect(await mapReady(page)).toHaveAttribute('data-trains', 'running');
   // Muestrea los 12 trenes durante 4 s y busca, en cada uno, la racha más larga sin moverse.
   const runs = await page.evaluate(async () => {
@@ -63,7 +63,7 @@ test('los trenes se detienen un momento en las paradas', async ({ page }) => {
 
 test('los trenes no interceptan clics y están ocultos a lectores de pantalla', async ({ page }) => {
   await seedStorage(page);
-  await page.goto('/es/');
+  await page.goto('/EmilioJimenez/es/');
   await mapReady(page);
   const trains = page.locator('[data-trains-layer]');
   await expect(trains).toHaveAttribute('aria-hidden', 'true');
@@ -76,7 +76,7 @@ test.describe('movimiento reducido', () => {
 
   test('detiene los trenes salvo que la persona los reanude', async ({ page }) => {
     await seedStorage(page);
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     const map = await mapReady(page);
     await expect(map).toHaveAttribute('data-trains', 'paused');
     const t0 = await carTransform(page);
@@ -88,7 +88,7 @@ test.describe('movimiento reducido', () => {
 
   test('la cámara salta sin animación al navegar', async ({ page }) => {
     await seedStorage(page);
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const animated: boolean[] = [];
     await page.exposeFunction('__reportAnimating', (v: boolean) => animated.push(v));
@@ -101,7 +101,7 @@ test.describe('movimiento reducido', () => {
     });
     await openLegend(page);
     await page.locator('.legend').getByRole('link', { name: /Blog/ }).click();
-    await expect(page).toHaveURL('/es/blog/');
+    await expect(page).toHaveURL('/EmilioJimenez/es/blog/');
     const scale = await mapScale(page);
     await page.waitForTimeout(300);
     expect(await mapScale(page)).toBe(scale);
@@ -111,7 +111,7 @@ test.describe('movimiento reducido', () => {
 
 test('sin movimiento reducido la cámara se anima al navegar', async ({ page }) => {
   await seedStorage(page);
-  await page.goto('/es/');
+  await page.goto('/EmilioJimenez/es/');
   await mapReady(page);
   await openLegend(page);
   await page.locator('.legend').getByRole('link', { name: /Blog/ }).click();

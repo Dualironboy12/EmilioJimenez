@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { builtRoutes, isMobile, mapReady, seedStorage } from './helpers';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
-const SAMPLE = ['/es/', '/en/', '/es/educacion/', '/es/educacion/certificaciones/', '/en/contact/email/', '/es/proyectos/destacados/proyecto-alfa/'];
+const SAMPLE = ['/EmilioJimenez/es/', '/EmilioJimenez/en/', '/EmilioJimenez/es/educacion/', '/EmilioJimenez/es/educacion/certificaciones/', '/EmilioJimenez/en/contact/email/', '/EmilioJimenez/es/proyectos/destacados/proyecto-alfa/'];
 
 async function audit(page: Page) {
   const result = await new AxeBuilder({ page }).withTags(TAGS).analyze();
@@ -30,7 +30,7 @@ for (const theme of ['light', 'dark'] as const) {
     }
 
     test('404', async ({ page }) => {
-      await page.goto('/es/no-existe/');
+      await page.goto('/EmilioJimenez/es/no-existe/');
       await audit(page);
     });
   });
@@ -39,7 +39,7 @@ for (const theme of ['light', 'dark'] as const) {
 test('orden de foco en la portada', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'Teclado físico solo en escritorio');
   await seedStorage(page);
-  await page.goto('/es/');
+  await page.goto('/EmilioJimenez/es/');
   await mapReady(page);
   const order: string[] = [];
   for (let i = 0; i < 19; i++) {
@@ -62,7 +62,7 @@ test('orden de foco en la portada', async ({ page }, testInfo) => {
 test('Enter abre una línea; Tab recorre la Central y sus paradas; Escape vuelve a la línea', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'Teclado físico solo en escritorio');
   await seedStorage(page);
-  await page.goto('/es/');
+  await page.goto('/EmilioJimenez/es/');
   await mapReady(page);
   const focused = () =>
     page.evaluate(() => {
@@ -73,7 +73,7 @@ test('Enter abre una línea; Tab recorre la Central y sus paradas; Escape vuelve
 
   await l2.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/es/educacion/');
+  await expect(page).toHaveURL('/EmilioJimenez/es/educacion/');
   await mapReady(page);
   await expect(l2).toBeFocused();
 
@@ -95,7 +95,7 @@ test('Enter abre una línea; Tab recorre la Central y sus paradas; Escape vuelve
   await page.keyboard.press('Tab');
   await expect(page.locator('.stop-central[data-line="L2"]')).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL('/es/');
+  await expect(page).toHaveURL('/EmilioJimenez/es/');
   await mapReady(page);
   // De vuelta en la portada las paradas salen del orden y el foco queda en la línea.
   await expect(l2).toBeFocused();
@@ -106,7 +106,7 @@ test('Enter abre una línea; Tab recorre la Central y sus paradas; Escape vuelve
 test('el salto al contenido y el foco visible', async ({ page }, testInfo) => {
   test.skip(isMobile(testInfo), 'Teclado físico solo en escritorio');
   await seedStorage(page);
-  await page.goto('/es/educacion/');
+  await page.goto('/EmilioJimenez/es/educacion/');
   await page.keyboard.press('Tab');
   const skip = page.getByRole('link', { name: 'Saltar al contenido' });
   await expect(skip).toBeFocused();
@@ -123,7 +123,7 @@ test('el salto al contenido y el foco visible', async ({ page }, testInfo) => {
 test('objetivos táctiles de al menos 44 px en móvil', async ({ page }, testInfo) => {
   test.skip(!isMobile(testInfo), 'Solo móvil');
   await seedStorage(page);
-  for (const route of ['/es/', '/es/educacion/', '/es/contacto/correo/', '/es/blog/articulos/portafolio-como-mapa-de-metro/']) {
+  for (const route of ['/EmilioJimenez/es/', '/EmilioJimenez/es/educacion/', '/EmilioJimenez/es/contacto/correo/', '/EmilioJimenez/es/blog/articulos/portafolio-como-mapa-de-metro/']) {
     await page.goto(route);
     const targets = page.locator(
       '.topbar a, .topbar button, .legend-row, .rail a, .map-controls button, .station .close, .station .btn, .station .links a, .entries a, .reading .back, .reading .btn, .strip a',

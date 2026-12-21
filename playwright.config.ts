@@ -17,7 +17,7 @@ export default defineConfig({
   },
   webServer: {
     command: `pnpm preview --host 127.0.0.1 --port ${PORT}`,
-    url: `http://127.0.0.1:${PORT}/es/`,
+    url: `http://127.0.0.1:${PORT}/EmilioJimenez/es/`,
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

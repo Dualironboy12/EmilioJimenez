@@ -2,10 +2,11 @@
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  site: 'https://example.com',
+  site: 'https://dualironboy12.github.io',
+  base: '/EmilioJimenez',
   trailingSlash: 'always',
   redirects: {
-    '/': '/es/',
+    '/': '/EmilioJimenez/es/',
   },
   build: {
     format: 'directory',
