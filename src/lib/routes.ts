@@ -20,15 +20,17 @@ export interface ContentRef {
   id: string;
 }
 
-export const homeUrl = (lang: Lang) => `/${lang}/`;
+export const BASE = (import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '');
+
+export const homeUrl = (lang: Lang) => `${BASE}/${lang}/`;
 
 export function lineUrl(lang: Lang, lineId: string, network?: Network): string {
-  return `/${lang}/${getLine(lineId, network).slug[lang]}/`;
+  return `${BASE}/${lang}/${getLine(lineId, network).slug[lang]}/`;
 }
 
 export function stationUrl(lang: Lang, stationId: string, network?: Network): string {
   const { line, station } = findStation(stationId, network);
-  return `/${lang}/${line.slug[lang]}/${station.slug[lang]}/`;
+  return `${BASE}/${lang}/${line.slug[lang]}/${station.slug[lang]}/`;
 }
 
 export function entryUrl(lang: Lang, entry: Pick<EntryRef, 'slug' | 'stationId'>, network?: Network): string {

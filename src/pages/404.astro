@@ -1,10 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { UI } from '../i18n/ui';
+import { homeUrl } from '../lib/routes';
 
 const lang = 'es';
 const t = UI[lang];
-const alternates = { es: { href: '/es/', translated: true }, en: { href: '/en/', translated: true } };
+const alternates = { es: { href: homeUrl('es'), translated: true }, en: { href: homeUrl('en'), translated: true } };
 ---
 
 <BaseLayout
@@ -25,8 +26,8 @@ const alternates = { es: { href: '/es/', translated: true }, en: { href: '/en/',
     <p>{t.notFoundText}</p>
     <p lang="en" class="en">{UI.en.notFoundTitle}. {UI.en.notFoundText}</p>
     <div class="actions">
-      <a class="btn btn--primary" href="/es/">{t.backCentral}</a>
-      <a class="btn" href="/en/" lang="en" hreflang="en">{UI.en.backCentral}</a>
+      <a class="btn btn--primary" href={homeUrl('es')}>{t.backCentral}</a>
+      <a class="btn" href={homeUrl('en')} lang="en" hreflang="en">{UI.en.backCentral}</a>
     </div>
   </section>
 </BaseLayout>

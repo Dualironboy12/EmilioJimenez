@@ -3,6 +3,7 @@ import { join, relative, sep } from 'node:path';
 import { expect, type Page, type TestInfo } from '@playwright/test';
 
 const DIST = join(import.meta.dirname, '../../dist');
+export const BASE = '/EmilioJimenez';
 
 /** Todas las páginas compiladas (sin la redirección de `/` ni la 404). */
 export function builtRoutes(): string[] {
@@ -13,7 +14,7 @@ export function builtRoutes(): string[] {
       if (statSync(full).isDirectory()) walk(full);
       else if (name === 'index.html') {
         const rel = relative(DIST, dir).split(sep).join('/');
-        if (rel) out.push(`/${rel}/`);
+        if (rel) out.push(`${BASE}/${rel}/`);
       }
     }
   };

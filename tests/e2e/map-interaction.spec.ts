@@ -9,7 +9,7 @@ test.describe('mouse', () => {
   test.skip(({ isMobile }) => isMobile, 'Solo escritorio');
 
   test('arrastrar desde una estación mueve el mapa sin navegar', async ({ page }) => {
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const before = await viewBox(page);
     const station = page.getByRole('link', { name: /^Logros, estación 3 de 5/ });
@@ -20,7 +20,7 @@ test.describe('mouse', () => {
     for (let i = 1; i <= 10; i++) await page.mouse.move(start.x - 12 * i, start.y + 6 * i);
     await page.mouse.up();
 
-    await expect(page).toHaveURL('/es/');
+    await expect(page).toHaveURL('/EmilioJimenez/es/');
     const after = await viewBox(page);
     expect(after[0]).toBeGreaterThan(before[0]!);
     expect(after[1]).toBeLessThan(before[1]!);
@@ -28,7 +28,7 @@ test.describe('mouse', () => {
   });
 
   test('un clic que se mueve menos de 5 px sigue navegando', async ({ page }) => {
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const box = (await page.getByRole('link', { name: /^Logros, estación 3 de 5/ }).locator('.dot').boundingBox())!;
     const x = box.x + box.width / 2;
@@ -37,11 +37,11 @@ test.describe('mouse', () => {
     await page.mouse.down();
     await page.mouse.move(x + 3, y + 2);
     await page.mouse.up();
-    await expect(page).toHaveURL('/es/experiencia/logros/');
+    await expect(page).toHaveURL('/EmilioJimenez/es/experiencia/logros/');
   });
 
   test('la rueda acerca y aleja alrededor del puntero', async ({ page }) => {
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const s0 = await mapScale(page);
     const p = await mapPoint(page);
@@ -53,18 +53,18 @@ test.describe('mouse', () => {
   });
 
   test('doble clic en el fondo acerca', async ({ page }) => {
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const s0 = await mapScale(page);
     const p = await mapPoint(page, 0.9, 0.12);
     await page.mouse.dblclick(p.x, p.y);
     await expect.poll(() => mapScale(page)).toBeCloseTo(s0 * 1.5, 1);
-    await expect(page).toHaveURL('/es/');
+    await expect(page).toHaveURL('/EmilioJimenez/es/');
   });
 });
 
 test('botones +, – y Encuadrar con límites de zoom', async ({ page }) => {
-  await page.goto('/es/');
+  await page.goto('/EmilioJimenez/es/');
   await mapReady(page);
   const zoomIn = page.getByRole('button', { name: 'Acercar' });
   const zoomOut = page.getByRole('button', { name: 'Alejar' });
@@ -92,7 +92,7 @@ test('botones +, – y Encuadrar con límites de zoom', async ({ page }) => {
 
 test('teclado: flechas, + / – y 0 con el mapa enfocado', async ({ page, browserName }, testInfo) => {
   test.skip(isMobile(testInfo), 'Teclado físico solo en escritorio');
-  await page.goto('/es/');
+  await page.goto('/EmilioJimenez/es/');
   await mapReady(page);
   const viewport = page.locator('[data-map-viewport]');
   await viewport.focus();
@@ -143,7 +143,7 @@ async function trackpadPinch(page: Page, at: { x: number; y: number }, deltaY: n
 
 test.describe('límites de zoom', () => {
   test('al alejar de más el mapa cede como liga, no se desplaza y vuelve al límite', async ({ page }) => {
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const zoomOut = page.getByRole('button', { name: 'Alejar' });
     await expect(zoomOut).toBeDisabled();
@@ -162,7 +162,7 @@ test.describe('límites de zoom', () => {
   });
 
   test('al acercar de más también regresa al máximo sin desplazarse', async ({ page }) => {
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const zoomIn = page.getByRole('button', { name: 'Acercar' });
     for (let i = 0; i < 8 && (await zoomIn.isEnabled()); i++) {
@@ -180,7 +180,7 @@ test.describe('límites de zoom', () => {
   });
 
   test('el zoom out máximo deja las etiquetas legibles', async ({ page }) => {
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     await page.getByRole('button', { name: 'Encuadrar mapa' }).click();
     await mapReady(page);
@@ -193,13 +193,13 @@ test.describe('táctil', () => {
   test.skip(({ isMobile }) => !isMobile, 'Solo móvil');
 
   test('arrastrar con el dedo mueve el mapa sin navegar ni desplazar la página', async ({ page }) => {
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const before = await viewBox(page);
     const startY = await page.evaluate(() => window.scrollY);
     const p = await mapPoint(page);
     await syntheticDrag(page, p, -60, 40);
-    await expect(page).toHaveURL('/es/');
+    await expect(page).toHaveURL('/EmilioJimenez/es/');
     const after = await viewBox(page);
     expect(after[0]).toBeGreaterThan(before[0]!);
     expect(after[1]).toBeLessThan(before[1]!);
@@ -209,7 +209,7 @@ test.describe('táctil', () => {
   });
 
   test('arrastrar con un dedo sigue moviendo el mapa aunque un hijo pierda captura implícita', async ({ page }) => {
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const before = await viewBox(page);
     const p = await mapPoint(page);
@@ -230,7 +230,7 @@ test.describe('táctil', () => {
   });
 
   test('la tabla de líneas empieza colapsada en móvil y se despliega al pulsarla', async ({ page }) => {
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const toggle = page.locator('[data-legend-toggle]');
     const body = page.locator('#legend-body');
@@ -250,15 +250,15 @@ test.describe('táctil', () => {
   });
 
   test('un toque en una estación navega', async ({ page }) => {
-    await page.goto('/es/educacion/');
+    await page.goto('/EmilioJimenez/es/educacion/');
     await mapReady(page);
     await page.getByRole('link', { name: /^Diplomado, estación 2 de 4/ }).locator('.dot').tap();
-    await expect(page).toHaveURL('/es/educacion/diplomado/');
+    await expect(page).toHaveURL('/EmilioJimenez/es/educacion/diplomado/');
   });
 
   test('pellizcar acerca el mapa (CDP)', async ({ page, browserName }) => {
     test.skip(browserName !== 'chromium', 'Los eventos táctiles por CDP solo existen en Chromium');
-    await page.goto('/es/');
+    await page.goto('/EmilioJimenez/es/');
     await mapReady(page);
     const s0 = await mapScale(page);
     const c = await mapPoint(page);
@@ -273,6 +273,6 @@ test.describe('táctil', () => {
     }
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     await expect.poll(() => mapScale(page)).toBeGreaterThan(s0 * 2);
-    await expect(page).toHaveURL('/es/');
+    await expect(page).toHaveURL('/EmilioJimenez/es/');
   });
 });
