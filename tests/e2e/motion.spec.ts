@@ -28,6 +28,39 @@ test('los trenes avanzan y la pausa se recuerda entre visitas', async ({ page })
   await expect(page.locator('[data-map]')).toHaveAttribute('data-trains', 'running');
 });
 
+test('los trenes se detienen un momento en las paradas', async ({ page }) => {
+  await seedStorage(page, { trains: 'running' });
+  await page.goto('/es/');
+  await expect(await mapReady(page)).toHaveAttribute('data-trains', 'running');
+  // Muestrea los 12 trenes durante 4 s y busca, en cada uno, la racha más larga sin moverse.
+  const runs = await page.evaluate(async () => {
+    const cars = [...document.querySelectorAll('.train .car:first-child')];
+    const longest = cars.map(() => 0);
+    const current = cars.map(() => 0);
+    let prev = cars.map((c) => c.getAttribute('transform'));
+    let moved = false;
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      const now = cars.map((c) => c.getAttribute('transform'));
+      now.forEach((tf, k) => {
+        if (tf === prev[k]) current[k]! += 100;
+        else {
+          moved = true;
+          current[k] = 0;
+        }
+        longest[k] = Math.max(longest[k]!, current[k]!);
+      });
+      prev = now;
+    }
+    return { moved, longest };
+  });
+  expect(runs.moved).toBe(true);
+  const dwells = runs.longest.filter((ms) => ms >= 1000);
+  expect(dwells.length).toBeGreaterThan(0);
+  // Parada de 2 s; el margen cubre los cuadros perdidos con el navegador cargado.
+  expect(Math.max(...runs.longest)).toBeLessThan(4000);
+});
+
 test('los trenes no interceptan clics y están ocultos a lectores de pantalla', async ({ page }) => {
   await seedStorage(page);
   await page.goto('/es/');

@@ -1,8 +1,30 @@
 import { describe, expect, it } from 'vitest';
 import { NETWORK } from '../../src/data/metro';
 import { pathLength, poseAt, project, type Pt } from '../../src/scripts/metro/geometry';
-import { DRAG_THRESHOLD, KEY_PAN, STEP_ZOOM, exceedsThreshold, keyAction, pinchFactor, wheelFactor } from '../../src/scripts/metro/panzoom';
-import { CAR_GAP, CAR_LENGTH, TRAIN_PHASES, TRAIN_SPEED, carPoses, trainCars, trainDistance } from '../../src/scripts/metro/trains';
+import {
+  DRAG_THRESHOLD,
+  KEY_PAN,
+  RUBBER_LIMIT,
+  STEP_ZOOM,
+  exceedsThreshold,
+  keyAction,
+  pinchFactor,
+  rubberScale,
+  wheelFactor,
+} from '../../src/scripts/metro/panzoom';
+import {
+  CAR_GAP,
+  CAR_LENGTH,
+  DWELL_S,
+  END_MARGIN,
+  LEG_SLOWDOWN,
+  TRAIN_PHASES,
+  TRAIN_SPEED,
+  carPoses,
+  scheduleFor,
+  trainCars,
+  trainDistance,
+} from '../../src/scripts/metro/trains';
 
 describe('panzoom', () => {
   it('un movimiento de hasta 5 px sigue siendo un clic', () => {
@@ -64,35 +86,100 @@ describe('geometría', () => {
   });
 });
 
+describe('efecto liga', () => {
+  const [min, max] = [0.6, 2.4];
+
+  it('no cambia la escala dentro de los límites', () => {
+    for (const s of [min, 1, 1.7, max]) expect(rubberScale(s, min, max)).toBeCloseTo(s);
+  });
+
+  it('cede cada vez menos y nunca pasa del tope', () => {
+    let prev = max;
+    let prevGain = Infinity;
+    for (let raw = max * 1.05; raw < max * 20; raw *= 1.05) {
+      const shown = rubberScale(raw, min, max);
+      expect(shown).toBeGreaterThan(prev);
+      expect(shown).toBeLessThan(max * Math.exp(RUBBER_LIMIT));
+      expect(shown - prev).toBeLessThan(prevGain + 1e-12);
+      prevGain = shown - prev;
+      prev = shown;
+    }
+  });
+
+  it('se comporta igual al alejar más allá del mínimo', () => {
+    const below = rubberScale(min / 2, min, max);
+    expect(below).toBeLessThan(min);
+    expect(below).toBeGreaterThan(min / Math.exp(RUBBER_LIMIT));
+    expect(rubberScale(min / 1.1, min, max)).toBeGreaterThan(rubberScale(min / 1.5, min, max));
+  });
+});
+
 describe('trenes', () => {
+  const schedules = NETWORK.lines.map((line) => ({ line, schedule: scheduleFor(line) }));
+
   it('recorren la línea de ida y vuelta sin pisar los extremos', () => {
-    for (const line of NETWORK.lines) {
+    for (const { line, schedule } of schedules) {
       const length = pathLength(line.path);
-      const margin = CAR_LENGTH + CAR_GAP + 8;
       for (let t = 0; t < 200; t += 0.7) {
         for (const phase of TRAIN_PHASES) {
-          const d = trainDistance(t, length, phase);
-          expect(d).toBeGreaterThanOrEqual(margin - 1e-9);
-          expect(d).toBeLessThanOrEqual(length - margin + 1e-9);
+          const d = trainDistance(t, schedule, phase);
+          expect(d).toBeGreaterThanOrEqual(END_MARGIN - 1e-9);
+          expect(d).toBeLessThanOrEqual(length - END_MARGIN + 1e-9);
         }
       }
     }
   });
 
-  it('avanzan a velocidad constante y regresan con el periodo esperado', () => {
-    const length = 500;
-    const run = length - 2 * (CAR_LENGTH + CAR_GAP + 8);
-    const d0 = trainDistance(0, length, 0);
-    expect(trainDistance(1, length, 0) - d0).toBeCloseTo(TRAIN_SPEED);
-    const period = (2 * run) / TRAIN_SPEED;
-    expect(trainDistance(period, length, 0)).toBeCloseTo(d0);
-    expect(trainDistance(period / 2, length, 0)).toBeCloseTo(length - (CAR_LENGTH + CAR_GAP + 8));
+  it('paran en la Central, en cada estación y en la terminal', () => {
+    for (const { line, schedule } of schedules) {
+      const length = pathLength(line.path);
+      expect(schedule.stops[0]).toBeCloseTo(END_MARGIN);
+      expect(schedule.stops.at(-1)).toBeCloseTo(length - END_MARGIN);
+      for (const s of line.stations) {
+        const along = project(line.path, [s.x, s.y]).along;
+        expect(schedule.stops.some((d) => Math.abs(d - along) < 1e-6)).toBe(true);
+      }
+      // Ida y vuelta: cada parada intermedia aparece dos veces, cada extremo una.
+      const arrivals = schedule.legs.map((l) => l.to);
+      expect(arrivals).toHaveLength(2 * (schedule.stops.length - 1));
+    }
+  });
+
+  it('se detienen entre 1 y 5 segundos en cada parada', () => {
+    expect(DWELL_S).toBeGreaterThan(1);
+    expect(DWELL_S).toBeLessThan(5);
+    const { schedule } = schedules[0]!;
+    for (const leg of schedule.legs) {
+      const arrive = leg.t0 + leg.travel;
+      for (const dt of [0.01, DWELL_S / 2, DWELL_S - 0.01]) {
+        expect(trainDistance(arrive + dt, schedule, 0)).toBeCloseTo(leg.to);
+      }
+      // A mitad de tramo el tren sí está en movimiento.
+      const mid = trainDistance(leg.t0 + leg.travel / 2, schedule, 0);
+      expect(mid).toBeCloseTo((leg.from + leg.to) / 2);
+    }
+  });
+
+  it('se mueven sin saltos y repiten el recorrido con su periodo', () => {
+    const { schedule } = schedules[2]!;
+    // Velocidad pico de easeInOutSine: π/2 veces la velocidad media del tramo.
+    const maxStep = ((TRAIN_SPEED / LEG_SLOWDOWN) * Math.PI) / 2 / 50;
+    let prev = trainDistance(0, schedule, 0);
+    for (let t = 0.02; t < schedule.period; t += 0.02) {
+      const d = trainDistance(t, schedule, 0);
+      expect(Math.abs(d - prev)).toBeLessThan(maxStep * 1.05);
+      prev = d;
+    }
+    for (const t of [0, 3.3, 17]) {
+      expect(trainDistance(t + schedule.period, schedule, 0)).toBeCloseTo(trainDistance(t, schedule, 0));
+    }
+    const travel = schedule.legs.reduce((sum, l) => sum + l.travel, 0);
+    expect(schedule.period).toBeCloseTo(travel + schedule.legs.length * DWELL_S);
   });
 
   it('los dos trenes de una línea van desfasados', () => {
-    const line = NETWORK.lines[2]!;
-    const length = pathLength(line.path);
-    const [a, b] = TRAIN_PHASES.map((p) => trainDistance(0, length, p));
+    const { schedule } = schedules[2]!;
+    const [a, b] = TRAIN_PHASES.map((p) => trainDistance(0, schedule, p));
     expect(Math.abs(a! - b!)).toBeGreaterThan(CAR_LENGTH * 2);
   });
 
@@ -100,7 +187,7 @@ describe('trenes', () => {
     for (const line of NETWORK.lines) {
       for (const t of [0, 3.3, 17, 42]) {
         for (const phase of TRAIN_PHASES) {
-          const [c1, c2] = trainCars(line.path, t, phase);
+          const [c1, c2] = trainCars(line, t, phase);
           expect(project(line.path, [c1.x, c1.y]).offset).toBeLessThan(1e-6);
           expect(project(line.path, [c2.x, c2.y]).offset).toBeLessThan(1e-6);
           // En una curva la distancia en línea recta es menor que la del trazado, pero nunca se solapan.

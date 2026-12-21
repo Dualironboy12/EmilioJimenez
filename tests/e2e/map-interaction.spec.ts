@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { isMobile, mapPoint, mapReady, mapScale, seedStorage, syntheticDrag, viewBox } from './helpers';
 
 test.beforeEach(async ({ page }) => {
@@ -115,10 +115,78 @@ test('teclado: flechas, + / – y 0 con el mapa enfocado', async ({ page, browse
   const v2 = await viewBox(page);
   for (let i = 0; i < 4; i++) expect(v2[i]).toBeCloseTo(v0[i]!, 0);
 
-  // Tab sigue recorriendo los enlaces del mapa: las teclas del mapa no lo bloquean.
+  // Tab sigue recorriendo las líneas del mapa: las teclas del mapa no lo bloquean.
   await page.keyboard.press('Tab');
   await expect(page.locator(':focus')).toHaveAttribute('aria-label', /Línea 1/);
   expect(browserName).toBeTruthy();
+});
+
+/** Gesto de trackpad (pellizco = rueda con Ctrl) sobre un punto; devuelve la escala más extrema durante el gesto. */
+async function trackpadPinch(page: Page, at: { x: number; y: number }, deltaY: number, steps: number) {
+  return page.evaluate(
+    async ({ at, deltaY, steps }) => {
+      const viewport = document.querySelector('[data-map-viewport]')!;
+      const map = document.querySelector<HTMLElement>('[data-map]')!;
+      const scales: number[] = [];
+      for (let i = 0; i < steps; i++) {
+        viewport.dispatchEvent(
+          new WheelEvent('wheel', { deltaY, ctrlKey: true, clientX: at.x, clientY: at.y, bubbles: true, cancelable: true }),
+        );
+        scales.push(Number(map.dataset['scale']));
+        await new Promise((r) => setTimeout(r, 16));
+      }
+      return deltaY > 0 ? Math.min(...scales) : Math.max(...scales);
+    },
+    { at, deltaY, steps },
+  );
+}
+
+test.describe('límites de zoom', () => {
+  test('al alejar de más el mapa cede como liga, no se desplaza y vuelve al límite', async ({ page }) => {
+    await page.goto('/es/');
+    await mapReady(page);
+    const zoomOut = page.getByRole('button', { name: 'Alejar' });
+    await expect(zoomOut).toBeDisabled();
+    const s0 = await mapScale(page);
+    const v0 = await viewBox(page);
+
+    const corner = await mapPoint(page, 0.95, 0.1);
+    const extreme = await trackpadPinch(page, corner, 40, 12);
+    expect(extreme).toBeLessThan(s0 * 0.97);
+    expect(extreme).toBeGreaterThan(s0 / Math.exp(0.18) - 0.01);
+
+    await expect.poll(() => mapScale(page)).toBeCloseTo(s0, 2);
+    await mapReady(page);
+    const v1 = await viewBox(page);
+    for (let i = 0; i < 4; i++) expect(v1[i]).toBeCloseTo(v0[i]!, 0);
+  });
+
+  test('al acercar de más también regresa al máximo sin desplazarse', async ({ page }) => {
+    await page.goto('/es/');
+    await mapReady(page);
+    const zoomIn = page.getByRole('button', { name: 'Acercar' });
+    for (let i = 0; i < 8 && (await zoomIn.isEnabled()); i++) {
+      await zoomIn.click();
+      await mapReady(page);
+    }
+    const max = await mapScale(page);
+    const v0 = await viewBox(page);
+    const corner = await mapPoint(page, 0.1, 0.9);
+    expect(await trackpadPinch(page, corner, -40, 12)).toBeGreaterThan(max * 1.03);
+    await expect.poll(() => mapScale(page)).toBeCloseTo(max, 2);
+    await mapReady(page);
+    const v1 = await viewBox(page);
+    for (let i = 0; i < 4; i++) expect(v1[i]).toBeCloseTo(v0[i]!, 0);
+  });
+
+  test('el zoom out máximo deja las etiquetas legibles', async ({ page }) => {
+    await page.goto('/es/');
+    await mapReady(page);
+    await page.getByRole('button', { name: 'Encuadrar mapa' }).click();
+    await mapReady(page);
+    expect(await mapScale(page)).toBeGreaterThanOrEqual(0.55);
+    await expect(page.locator('.stn .lbl text').first()).toHaveCSS('opacity', '1');
+  });
 });
 
 test.describe('táctil', () => {

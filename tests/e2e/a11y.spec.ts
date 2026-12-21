@@ -42,7 +42,7 @@ test('orden de foco en la portada', async ({ page }, testInfo) => {
   await page.goto('/es/');
   await mapReady(page);
   const order: string[] = [];
-  for (let i = 0; i < 13; i++) {
+  for (let i = 0; i < 19; i++) {
     await page.keyboard.press('Tab');
     order.push(
       await page.evaluate(() => {
@@ -54,7 +54,53 @@ test('orden de foco en la portada', async ({ page }, testInfo) => {
   expect(order.slice(0, 5)).toEqual(['Saltar al contenido', 'Emilio · Portafolio · Estación Central', 'ENEnglish', 'Tema oscuro', 'Pausar trenes']);
   expect(order.slice(5, 11).map((s) => s.slice(0, 2))).toEqual(['L1', 'L2', 'L3', 'L4', 'L5', 'L6']);
   expect(order[11]).toBe('Mapa de la red');
-  expect(order[12]).toBe('Línea 1: Sobre mí');
+  // En la portada el mapa solo ofrece las seis líneas; las estaciones esperan a que se abra una.
+  expect(order.slice(12, 18).map((s) => s.slice(0, 7))).toEqual(['Línea 1', 'Línea 2', 'Línea 3', 'Línea 4', 'Línea 5', 'Línea 6']);
+  expect(order[18]).toBe('Acercar');
+});
+
+test('Enter abre una línea; Tab recorre la Central y sus paradas; Escape vuelve a la línea', async ({ page }, testInfo) => {
+  test.skip(isMobile(testInfo), 'Teclado físico solo en escritorio');
+  await seedStorage(page);
+  await page.goto('/es/');
+  await mapReady(page);
+  const focused = () =>
+    page.evaluate(() => {
+      const el = document.activeElement as HTMLElement;
+      return el.getAttribute('aria-label') ?? el.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    });
+  const l2 = page.locator('[data-line-link="L2"]');
+
+  await l2.focus();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/es/educacion/');
+  await mapReady(page);
+  await expect(l2).toBeFocused();
+
+  const stops: string[] = [];
+  for (let i = 0; i < 7; i++) {
+    await page.keyboard.press('Tab');
+    stops.push(await focused());
+  }
+  expect(stops[0]).toBe('Estación Central');
+  expect(stops.slice(1, 5).map((s) => s.match(/estación (\d) de 4 de Educación/)?.[1])).toEqual(['1', '2', '3', '4']);
+  expect(stops[5]).toMatch(/^L2\s*Educación/);
+  expect(stops[6]).toBe('Línea 3: Experiencia laboral');
+
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Escape');
+  await expect(l2).toBeFocused();
+
+  await page.keyboard.press('Tab');
+  await expect(page.locator('.stop-central[data-line="L2"]')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/es/');
+  await mapReady(page);
+  // De vuelta en la portada las paradas salen del orden y el foco queda en la línea.
+  await expect(l2).toBeFocused();
+  await page.keyboard.press('Tab');
+  expect(await focused()).toMatch(/^Línea 3/);
 });
 
 test('el salto al contenido y el foco visible', async ({ page }, testInfo) => {

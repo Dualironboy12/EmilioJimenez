@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { NETWORK, findStation } from '../../src/data/metro';
 import {
+  LEGIBLE_SCALE,
   MAX_ZOOM,
+  NO_INSETS,
   cameraFor,
   centerOf,
+  clampCenter,
   clampView,
+  limitFactor,
   easeInOutCubic,
   frame,
   geometryFactor,
@@ -19,6 +23,8 @@ import {
   type Insets,
   type Size,
 } from '../../src/scripts/metro/camera';
+import { boundsOf } from '../../src/scripts/metro/geometry';
+import { legibleScale } from '../../src/scripts/metro/labels';
 
 const DESKTOP: Size = { w: 1440, h: 836 };
 const MOBILE: Size = { w: 390, h: 320 };
@@ -72,7 +78,7 @@ describe('límites', () => {
     ['escritorio', DESKTOP, LEFT, false],
     ['móvil', MOBILE, { l: 0, r: 0, t: 0, b: 0 }, true],
   ] as const) {
-    it(`va del encuadre completo a 300% (${name})`, () => {
+    it(`va de la vista general a 300% (${name})`, () => {
       const limits = limitsFor(NETWORK, size, insets, mobile);
       const overview = overviewView(NETWORK, size, insets, mobile);
       expect(limits.minScale).toBeCloseTo(scaleOf(overview, size));
@@ -84,6 +90,57 @@ describe('límites', () => {
       expect(scaleOf(clampView(tooClose, size, limits, insets), size)).toBeCloseTo(limits.maxScale);
     });
   }
+
+  it('el zoom out nunca baja de la escala legible', () => {
+    const legible = legibleScale(NETWORK, LEGIBLE_SCALE);
+    expect(legible).toBeGreaterThanOrEqual(LEGIBLE_SCALE);
+    for (const [size, insets, mobile] of [
+      [DESKTOP, LEFT, false],
+      [{ w: 1024, h: 640 }, LEFT, false],
+      [MOBILE, NO_INSETS, true],
+    ] as const) {
+      expect(limitsFor(NETWORK, size, insets, mobile).minScale).toBeGreaterThanOrEqual(legible - 1e-9);
+    }
+    // En un escritorio amplio la red completa ya es legible y el límite es el encuadre completo.
+    const overview = frame(boundsOf([[NETWORK.central.x, NETWORK.central.y], ...NETWORK.lines.flatMap((l) => l.path)]), DESKTOP, LEFT, { x: 150, y: 64 });
+    expect(limitsFor(NETWORK, DESKTOP, LEFT, false).minScale).toBeCloseTo(scaleOf(overview, DESKTOP));
+    expect(limitsFor(NETWORK, MOBILE, NO_INSETS, true).minScale).toBeCloseTo(legible);
+  });
+
+  it('a la escala legible ningún rótulo se encima y un poco menos sí', () => {
+    const legible = legibleScale(NETWORK, LEGIBLE_SCALE);
+    // «Redes sociales» y «Ubicación» están a 120 unidades: son el par que fija el límite de esta red.
+    expect(legible).toBeGreaterThan(LEGIBLE_SCALE);
+    const crowded = { ...NETWORK, lines: NETWORK.lines.map((l) => ({ ...l })) };
+    expect(legibleScale(crowded, legible + 0.05)).toBeCloseTo(legible + 0.05);
+    expect(legibleScale(crowded, 0.1)).toBeCloseTo(legible);
+  });
+
+  it('limitFactor recorta el factor en los límites', () => {
+    const limits = limitsFor(NETWORK, DESKTOP, LEFT, false);
+    const s = limits.minScale * 1.2;
+    expect(s * limitFactor(s, 0.1, limits)).toBeCloseTo(limits.minScale);
+    expect(s * limitFactor(s, 100, limits)).toBeCloseTo(limits.maxScale);
+    expect(limitFactor(s, 1.1, limits)).toBeCloseTo(1.1);
+  });
+
+  it('al topar con el límite el zoom no desplaza el mapa', () => {
+    const limits = limitsFor(NETWORK, DESKTOP, LEFT, false);
+    const at = viewAt(740, 470, limits.minScale, DESKTOP, LEFT);
+    // Alejar con el puntero en una esquina: la escala ya es la mínima, así que nada debe moverse.
+    const s = scaleOf(at, DESKTOP);
+    const z = clampCenter(zoomAt(at, limitFactor(s, 0.5, limits), 1400, 60, DESKTOP), DESKTOP, limits, LEFT);
+    expect(z.x).toBeCloseTo(at.x);
+    expect(z.y).toBeCloseTo(at.y);
+    expect(z.w).toBeCloseTo(at.w);
+  });
+
+  it('clampCenter acota el centro sin cambiar la escala', () => {
+    const limits = limitsFor(NETWORK, DESKTOP, LEFT, false);
+    const v = clampCenter(viewAt(-5000, 470, limits.minScale * 0.9, DESKTOP, LEFT), DESKTOP, limits, LEFT);
+    expect(scaleOf(v, DESKTOP)).toBeCloseTo(limits.minScale * 0.9);
+    expect(centerOf(v, DESKTOP, LEFT)[0]).toBeCloseTo(limits.bounds.x);
+  });
 
   it('no deja que el centro se aleje de la red', () => {
     const limits = limitsFor(NETWORK, DESKTOP, LEFT, false);
