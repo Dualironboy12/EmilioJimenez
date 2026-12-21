@@ -13,7 +13,7 @@ Fecha: 18 de diciembre de 2026 · Commit evaluado: `c1b900a` (rama local, sin de
 | Lighthouse ≥ 95 (Central, línea, estación, lectura) | 100 / 100 / 100 / 100 en escritorio y móvil |
 | Arrastre, zoom y trenes a 4× CPU | 0 tareas largas, 0 errores de consola, 60 fps |
 | Mouse, táctil, teclado y sin JS | Cubierto por `flows`, `map-interaction` y `nojs` en los 5 proyectos |
-| Comparación con Penpot | **Pendiente**: no había sesión del plugin conectada (ver abajo) |
+| Comparación con Penpot | Hecha en la iteración 2 |
 
 Se construyen 77 páginas HTML estáticas (ES y EN, 6 líneas, estaciones, entradas de lectura y 404).
 
@@ -98,9 +98,9 @@ La primera medición en escritorio daba 33 ms (30 fps). La causa era que cada mo
 
 El tema oscuro no se puede elegir desde esas herramientas, que solo reciben una URL. Por eso se cubre con axe en ambos temas en la spec `a11y` de Playwright y con los pares de contraste de arriba.
 
-### Comparación con Penpot (pendiente)
+### Comparación con Penpot
 
-`user-penpot` respondió «No Penpot sessions are connected». Para cerrar este punto, abre el archivo de diseño en Penpot con el plugin MCP conectado (páginas «03 Prototipo escritorio» y «04 Prototipo móvil»). Con eso exporto las pantallas con `export_shape` y las comparo con las capturas de `tests/e2e/visual.spec.ts-snapshots/`.
+Hecha en la iteración 2 (ver abajo).
 
 ## Correcciones hechas durante las pruebas
 
@@ -111,10 +111,44 @@ El tema oscuro no se puede elegir desde esas herramientas, que solo reciben una 
 - **Rendimiento del arrastre**: ver la sección de 4× CPU.
 - **Esquema de contenido**: `z.string().email()` (obsoleto) pasó a `z.email()`.
 
+## Iteración 2: zoom, teclado y paradas de trenes
+
+Fecha: 21 de diciembre de 2026 · Commits `3f8a18b`, `e05442c`, `6b764a2`, `d0a6166` y el de este informe.
+
+### Cambios
+
+- **Zoom mínimo legible**: la escala mínima es la mayor entre la que encuadra toda la red con sus etiquetas y la escala legible. La escala legible es la menor (≥ 0.55) en la que ninguna etiqueta de estación o terminal se encima con otra en ES ni en EN; sale ≈ 0.72–0.77. Si en móvil la red no cabe a esa escala, el resto se alcanza arrastrando. Se eliminó el modo lejano (solo chips).
+- **Sin desplazamiento lateral en los límites**: antes, al topar la escala, el ajuste del centro movía el mapa de lado. Ahora el factor de zoom se recorta primero (`limitFactor`) y después solo se ajusta el centro (`clampCenter`).
+- **Efecto liga**: con rueda, trackpad o pellizco, pasar el límite cede con resistencia creciente (`rubberScale`, R = 0.18 en escala logarítmica) y vuelve al límite 160 ms después del último evento o al soltar los dedos, en 280 ms. Con `prefers-reduced-motion` se topa sin rebote.
+- **Encuadre con etiquetas**: la vista general y la de cada línea calculan cuánto sobresalen las etiquetas (anchos estimados por tipo de carácter, calibrados contra el texto real) para no cortar las terminales.
+- **Teclado**: Tab recorre solo las 6 líneas. Enter abre la línea y, en su página, Tab recorre la Central, sus estaciones y la terminal; Escape vuelve al enlace de la línea. Enter sobre la Central regresa a la Central dejando el foco en la línea. La cámara sigue al foco si la estación queda fuera de vista. Solo existe en el árbol accesible el enlace a la Central de la línea abierta.
+- **Paradas de trenes**: cada tren se detiene 2 s en la Central, en cada estación y en la terminal, con aceleración y frenado suaves entre paradas.
+
+### Verificación
+
+| Criterio | Resultado |
+|---|---|
+| `pnpm check` | 0 errores |
+| Vitest | 63/63 |
+| Playwright (5 proyectos) | 393 aprobadas, 0 fallidas, 617 omitidas a propósito |
+| Lighthouse (4 páginas, escritorio y móvil) | 100 / 100 / 100 / 100 |
+| axe y a11y MCP | 0 violaciones; `check_aria_attributes` 0 en 37 nodos; `get_summary` 0 problemas en 8 páginas |
+| Traza a 4× CPU | Arrastre, zoom y trenes a 16.7 ms por fotograma; una tarea larga de 60 ms en escritorio, justo al cambiar de página (el intercambio del router), no en la interacción |
+
+Pruebas nuevas: escala legible sin etiquetas encimadas, recorte del factor sin desplazamiento, rebote en ambos extremos con trackpad sintético, recorrido de teclado línea → estaciones → Escape → Central, y parada de los trenes (entre 1 y 4 s sin moverse).
+
+### Comparación con Penpot
+
+Se exportaron D-00, D-L2, D-L2-lic, D-00-dark, D-L4-ficha, M-00, M-L2 y M-L2-lic y se compararon con capturas de la implementación. Se corrigió el corte de la etiqueta de L3 en la vista general de escritorio. Diferencias que se quedan a propósito:
+
+- En móvil se ven los nombres de estación (escala legible) en lugar de solo los chips.
+- El panel de estación muestra todas las secciones de muestra, así que las pestañas pasan a dos renglones.
+- La miga dice «Estación Central» en vez de «Central».
+- Las etiquetas de las otras líneas se atenúan en vez de ocultarse.
+
 ## Limitaciones conocidas
 
-- **Escritorio angosto (≈1024 px)**: la vista general queda con escala ≈ 0.5, por debajo del umbral de 0.55, así que el mapa muestra solo los chips de línea y no los nombres de estación. Basta un paso de zoom para verlos. Se puede bajar el umbral o reducir el panel de leyenda si prefieres otro comportamiento.
-- **Orden de foco en móvil**: el mapa aparece primero en pantalla (`order: -1`), pero en el DOM va después de los paneles. Así el lector de pantalla y el teclado llegan antes al contenido que a los ~40 enlaces del mapa, a costa de que el orden de foco no siga el orden visual en móvil.
+- **Orden de foco en móvil**: el mapa aparece primero en pantalla (`order: -1`), pero en el DOM va después de los paneles. Así el lector de pantalla y el teclado llegan antes al contenido que a los enlaces de línea del mapa, a costa de que el orden de foco no siga el orden visual en móvil.
 - **Contenido de muestra**: los textos, el correo y los proyectos son marcadores en ES/EN para reemplazar.
 
 ## Notas del entorno
@@ -122,3 +156,4 @@ El tema oscuro no se puede elegir desde esas herramientas, que solo reciben una 
 - Los navegadores de Playwright están en `~/.cache/ms-playwright`. El shell de Cursor apunta `PLAYWRIGHT_BROWSERS_PATH` a otra caché, por eso hay que exportarlo.
 - WebKit necesitaba `libavif16`, `libgav1-1` y `libyuv0`. Se descargaron con `apt-get download` y se copiaron solo dentro de `~/.cache/ms-playwright/webkit-2413/`, sin instalar nada en el sistema.
 - Los servidores MCP `chrome-devtools`, `a11y` y `a11y-accessibility` no conectan desde el IDE, aunque funcionan por stdio. Se usaron con un cliente stdio temporal; conviene revisar su arranque en Cursor más adelante.
+- El MCP de Penpot en el IDE responde «MCP server does not exist: penpot», pero el servidor sí funciona con un cliente directo que lee la URL de `~/.cursor/mcp.json` en tiempo de ejecución (el token nunca se guarda en el proyecto). `export_shape` requiere abrir antes la página con `penpot.openPage`, así que el archivo de Penpot quedó en «04 Prototipo móvil».

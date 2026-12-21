@@ -90,11 +90,13 @@ const dimRules = lines
               <a class="track-link" href={lineUrl(lang, l.id)} aria-label={t.lineLabel(l.num, l.name[lang])} data-line-link={l.id}>
                 <path class="track-hit" d={pathD(l.path)} />
               </a>
-              <a class="stop-central" href={homeUrl(lang)} aria-label={t.central} tabindex={stopTab(l.id)} data-line={l.id} data-stop>
-                <g transform={`translate(${central.x} ${central.y})`}>
-                  <g class="fx"><circle class="focus-ring" r="20" /></g>
-                </g>
-              </a>
+              <g data-stop-central={l.id} display={l.id === focusLine ? undefined : 'none'}>
+                <a class="stop-central" href={homeUrl(lang)} aria-label={t.central} data-line={l.id} data-stop>
+                  <g transform={`translate(${central.x} ${central.y})`}>
+                    <g class="fx"><circle class="focus-ring" r="20" /></g>
+                  </g>
+                </a>
+              </g>
               {l.stations.map((s, i) => {
                 const lbl = stationLabel(s.side);
                 return (

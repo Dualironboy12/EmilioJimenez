@@ -237,13 +237,20 @@ function createController(map: HTMLElement): Controller {
       else a.removeAttribute('aria-current');
     }
 
-    for (const a of map.querySelectorAll<SVGAElement>('[data-stop]')) {
-      if (a.dataset['line'] === focus.lineId) a.removeAttribute('tabindex');
-      else a.setAttribute('tabindex', '-1');
-    }
     // Al volver a la portada desde la Central de una línea, el foco pasa a esa línea para seguir con Tab.
     const active = document.activeElement;
-    if (active instanceof SVGAElement && active.matches('[data-stop][tabindex="-1"]')) lineLink(active)?.focus();
+    const leaving = active instanceof SVGAElement && active.matches('[data-stop]') && active.dataset['line'] !== focus.lineId ? active : null;
+    for (const a of map.querySelectorAll<SVGAElement>('[data-stop]')) {
+      const open = a.dataset['line'] === focus.lineId;
+      // La Central de cada línea solo existe para la línea abierta; así no se repite siete veces en un lector.
+      const wrap = a.parentElement?.matches('[data-stop-central]') ? a.parentElement : null;
+      if (wrap) {
+        if (open) wrap.removeAttribute('display');
+        else wrap.setAttribute('display', 'none');
+      } else if (open) a.removeAttribute('tabindex');
+      else a.setAttribute('tabindex', '-1');
+    }
+    if (leaving) lineLink(leaving)?.focus();
 
     if (!here || !hereOffset) return;
     let pos: { x: number; y: number; dy: number } | null = null;
