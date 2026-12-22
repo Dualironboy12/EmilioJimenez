@@ -5,6 +5,9 @@ lang: "en"
 title: "Who am I?"
 summary: "Emilio Iván Jiménez López, Computer Systems Engineering student at UDLAP and IT intern at Volkswagen de México, focused on practical, user-centered artificial intelligence."
 meta: "UDLAP · IT Intern at Volkswagen de México"
+photo:
+  src: "../../../assets/imagenes/perfil/foto-perfil.jpg"
+  alt: "Photo of Emilio Iván Jiménez López"
 ---
 
 ## Profile

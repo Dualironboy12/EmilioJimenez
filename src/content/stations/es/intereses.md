@@ -12,9 +12,13 @@ Desde muy joven me han fascinado los trenes en todas sus dimensiones: cómo func
 
 Aunque no tengo formación profesional en el área, me he educado por mi cuenta y considero la ingeniería ferroviaria una especie de sueño frustrado que todavía podría retomar con una maestría, diplomado o especialización. Me encantaría trabajar algún día en alguna institución u operador ferroviario en México —como la ATTRAPI, el STC Metro, el STE Tren Ligero, los trenes interurbanos y suburbanos de Banobras o los proyectos de GAFSACOMM (Tren Maya e Interoceánico)— o en fabricantes como Siemens, Alstom, CAF, Talgo, CRRC, Hitachi o Stadler.
 
+![Fotografía de un tren](../../../assets/imagenes/perfil/foto-tren.jpg)
+
 ## Cocina, panadería, repostería y café
 
 Es otra de mis grandes pasiones en la vida adulta; siempre digo que, si no me dedicara a mi carrera, emprendería una cafetería, panadería o repostería. Disfruto probar distintos métodos y herramientas para preparar café, así como diferentes granos, mezclas y tostados, y hornear o cocinar platillos especiales para mi familia y amigos: pizza, panes, pasteles, bollos y más.
+
+![Pan horneado en casa](../../../assets/imagenes/perfil/foto-pan.jpg)
 
 ## Música
 
@@ -23,6 +27,8 @@ Me considero audiófilo y amante de la música en general. Uso audífonos de esc
 ## Ciclismo
 
 Me gusta andar en bicicleta tanto por deporte como para moverme en el día a día; prefiero por mucho la bicicleta frente al automóvil. Cada domingo disfruto recorrer la Vía Recreativa en la ciudad de Puebla y, cuando tengo oportunidad, también hago ciclismo de montaña.
+
+![Recorrido en bicicleta](../../../assets/imagenes/perfil/foto-ciclismo.jpg)
 
 ## Hardware
 

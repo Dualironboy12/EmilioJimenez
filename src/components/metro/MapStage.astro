@@ -49,9 +49,22 @@ const view = cameraFor({ lineId: focusLine, stationId: focusStation }, NETWORK, 
   }
 
   .stage > :global([data-inset='right']) {
+    left: 340px;
     right: 24px;
-    width: 400px;
-    max-height: calc(100% - 210px);
+    width: auto;
+    max-height: calc(100% - 48px);
+  }
+
+  @media (max-width: 1024px) and (min-width: 761px) {
+    .stage > :global([data-inset='left']) {
+      left: 16px;
+      width: 260px;
+    }
+
+    .stage > :global([data-inset='right']) {
+      left: 292px;
+      right: 16px;
+    }
   }
 
   @media (max-width: 760px) {

@@ -15,16 +15,18 @@ const lines = defineCollection({
 
 const stations = defineCollection({
   loader: glob({ base: './src/content/stations', pattern: '**/*.md' }),
-  schema: z.object({
-    lineId: z.string(),
-    stationId: z.string(),
-    lang,
-    title: z.string(),
-    summary: z.string(),
-    meta: z.string().optional(),
-    email: z.email().optional(),
-    links: z.array(link).default([]),
-  }),
+  schema: ({ image }) =>
+    z.object({
+      lineId: z.string(),
+      stationId: z.string(),
+      lang,
+      title: z.string(),
+      summary: z.string(),
+      meta: z.string().optional(),
+      email: z.email().optional(),
+      links: z.array(link).default([]),
+      photo: z.object({ src: image(), alt: z.string() }).optional(),
+    }),
 });
 
 const entries = defineCollection({

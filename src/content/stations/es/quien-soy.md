@@ -5,6 +5,9 @@ lang: "es"
 title: "¿Quién soy?"
 summary: "Emilio Iván Jiménez López, estudiante de Ingeniería en Sistemas Computacionales en la UDLAP y practicante de TI en Volkswagen de México, enfocado en inteligencia artificial práctica y centrada en el usuario."
 meta: "UDLAP · Practicante de TI en Volkswagen de México"
+photo:
+  src: "../../../assets/imagenes/perfil/foto-perfil.jpg"
+  alt: "Foto de Emilio Iván Jiménez López"
 ---
 
 ## Perfil
