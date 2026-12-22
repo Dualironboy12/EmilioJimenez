@@ -53,7 +53,7 @@ export interface UiStrings {
 
 export const UI: Record<Lang, UiStrings> = {
   es: {
-    brand: 'Emilio · Portafolio',
+    brand: 'Emilio Iván Jiménez López',
     brandShort: 'Emilio',
     skip: 'Saltar al contenido',
     lines: 'Líneas',
@@ -97,14 +97,14 @@ export const UI: Record<Lang, UiStrings> = {
     notFoundTitle: 'Estación no encontrada',
     notFoundText: 'Esta parada no existe en la red. Vuelve a la Estación Central para elegir otra línea.',
     backCentral: 'Volver a la Estación Central',
-    homeTitle: 'Emilio · Portafolio',
+    homeTitle: 'Emilio Iván Jiménez López',
     homeDescription: 'Portafolio de Emilio con forma de mapa de metro: educación, experiencia, proyectos, contacto y blog.',
     imagePlaceholder: 'Imagen de muestra',
     entriesIn: 'Entradas en esta estación',
     comingSoon: 'Próximamente',
   },
   en: {
-    brand: 'Emilio · Portfolio',
+    brand: 'Emilio Iván Jiménez López',
     brandShort: 'Emilio',
     skip: 'Skip to content',
     lines: 'Lines',
@@ -148,7 +148,7 @@ export const UI: Record<Lang, UiStrings> = {
     notFoundTitle: 'Station not found',
     notFoundText: 'This stop does not exist on the network. Go back to Central Station to choose another line.',
     backCentral: 'Back to Central Station',
-    homeTitle: 'Emilio · Portfolio',
+    homeTitle: 'Emilio Iván Jiménez López',
     homeDescription: 'Emilio’s portfolio shaped like a metro map: education, experience, projects, contact and blog.',
     imagePlaceholder: 'Sample image',
     entriesIn: 'Entries in this station',

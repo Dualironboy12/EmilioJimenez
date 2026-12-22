@@ -51,7 +51,7 @@ test('orden de foco en la portada', async ({ page }, testInfo) => {
       }),
     );
   }
-  expect(order.slice(0, 5)).toEqual(['Saltar al contenido', 'Emilio · Portafolio · Estación Central', 'ENEnglish', 'Tema oscuro', 'Pausar trenes']);
+  expect(order.slice(0, 5)).toEqual(['Saltar al contenido', 'Emilio Iván Jiménez López · Estación Central', 'ENEnglish', 'Tema oscuro', 'Pausar trenes']);
   expect(order[5]?.slice(0, 2)).toBe('L1');
   expect(order[6]).toBe('Mapa de la red');
   // En la portada el mapa solo ofrece las líneas publicadas; las estaciones esperan a que se abra la línea.
