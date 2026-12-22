@@ -12,9 +12,13 @@ Since I was young, I have been fascinated by trains from every angle: how they s
 
 Although I don't have formal training in the field, I have studied it extensively on my own. I think of railway engineering as a dream I haven't ruled out—perhaps through a master's degree, diploma, or specialization—and I would love to work one day with an institution or rail operator in Mexico (such as ATTRAPI, STC Metro, STE Tren Ligero, Banobras's interurban and suburban trains, or GAFSACOMM's Tren Maya and Interoceánico) or with manufacturers like Siemens, Alstom, CAF, Talgo, CRRC, Hitachi, or Stadler.
 
+![Photograph of a train](../../../assets/imagenes/perfil/foto-tren.jpg)
+
 ## Cooking, baking & coffee
 
 Another passion throughout my adult life; I often joke that if I weren't building a career around my degree, I would open a café, bakery, or pastry shop. I enjoy trying different brewing methods, tools, beans, blends, and roasts, as well as baking and cooking for special gatherings with family and friends—pizza, breads, cakes, buns, and more.
+
+![Homemade baked bread](../../../assets/imagenes/perfil/foto-pan.jpg)
 
 ## Music
 
@@ -23,6 +27,8 @@ I consider myself an audiophile and a music lover in general. I use critical-lis
 ## Cycling
 
 I enjoy cycling both for sport and for everyday transportation—I strongly prefer getting around by bike over driving. Every Sunday I like riding on Puebla's Vía Recreativa, and whenever I get the chance, I also go mountain biking.
+
+![Cycling ride](../../../assets/imagenes/perfil/foto-ciclismo.jpg)
 
 ## Hardware
 

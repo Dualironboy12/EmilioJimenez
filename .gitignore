@@ -9,3 +9,8 @@ playwright/.cache/
 .DS_Store
 .env
 .env.*
+
+# Herramientas y notas locales de desarrollo
+.cursor/
+CONTENIDO.md
+Propuesta de stack y arquitectura.md
